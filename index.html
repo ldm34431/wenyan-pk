@@ -1,0 +1,2970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>趣课PK系统</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+  :root {
+    --bg1:#eef3e8; --bg2:#e3ecdd;
+    --card:rgba(255,255,255,.72); --panel:rgba(255,255,255,.55);
+    --line:rgba(90,120,70,.22); --txt:#2f3d2a; --muted:#6b7a60;
+    --blue:#2f6ce0; --blue-lt:#2457c0;
+    --red:#d93a30; --red-lt:#b82820;
+    --gold:#9a7a2c; --green:#4e8a45;
+    --brand:#7ba05b; --brand-soft:#eef5e9; --solid:#ffffff;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--txt);
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg2);
+  }
+  button,input,select,textarea { font-family:inherit; }
+  button { cursor:pointer; }
+  .layout { display:flex; min-height:100vh; }
+
+  /* 左侧栏 */
+  .sidebar { width:208px;flex:0 0 208px;position:sticky;top:0;height:100vh;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto; }
+  .brand-box { display:flex;align-items:center;gap:9px;height:83px;box-sizing:border-box;padding:0 12px;border-bottom:1px solid var(--line);flex:0 0 83px; }
+  .brand-box .logo { width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:17px;font-weight:700;background:var(--brand);color:#fff;flex:0 0 36px; }
+  .brand-name { font-size:14px;font-weight:700;line-height:1.3; }
+  .brand-slogan { font-size:10px;color:var(--muted);margin-top:2px; }
+  .side-menu { padding:10px 8px;flex:1; }
+  .menu-group { padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line); }
+  .menu-group:last-child { border-bottom:none; }
+  .menu-item { display:flex;align-items:center;gap:9px;width:100%;padding:10px 9px;margin-bottom:3px;border:none;border-radius:9px;background:transparent;color:var(--muted);font-size:13px;text-align:left; }
+  .menu-item:hover { background:var(--brand-soft);color:var(--txt); }
+  .menu-item.active { background:var(--brand-soft);color:var(--brand);font-weight:600; }
+  .menu-item.sub { padding-left:26px;font-size:12px; }
+  .menu-item.parent .arrow { transition:transform .2s; }
+  .menu-item.parent.open .arrow { transform:rotate(90deg); }
+  .sub-menu { overflow:hidden; }
+  .menu-item .ico { width:18px;text-align:center;font-size:15px; }
+  .menu-item .arrow { margin-left:auto;font-size:12px;opacity:.6; }
+  .side-themes { display:flex;align-items:center;gap:6px;padding:10px 11px;border-top:1px solid var(--line);flex-wrap:wrap; }
+  .side-themes-label { font-size:11px;color:var(--muted);width:100%;margin-bottom:2px; }
+  .theme-dot-btn { width:18px;height:18px;padding:0;border:none;border-radius:50%;background:transparent;display:grid;place-items:center; }
+  .theme-dot-btn i { width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15); }
+  .theme-dot-btn.on { outline:2px solid var(--brand);outline-offset:2px; }
+  .side-foot { height:50px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:0 12px;border-top:1px solid var(--line);font-size:10px;color:var(--muted);line-height:1.4;flex:0 0 50px; }
+
+  /* 主区 */
+  .main-area { flex:1;min-width:0;display:flex;flex-direction:column;background:linear-gradient(160deg,var(--bg1),var(--bg2)); }
+  .page-head { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;border-bottom:1px solid var(--line);background:var(--card); }
+  .page-title { font-size:20px;font-weight:700; }
+  .account-wrap { display:flex;align-items:center;gap:12px; }
+  .account-area { display:flex;align-items:center;gap:10px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:30px;background:var(--card); }
+  .account-avatar { width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:#fff;font-size:15px;font-weight:700;flex:0 0 36px; }
+  .account-meta { display:flex;flex-direction:column;line-height:1.25;white-space:nowrap; }
+  .account-meta b { font-size:13px;font-weight:600; }
+  .account-meta span { font-size:11px;color:var(--muted); }
+  .account-vip { display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap; }
+  .vip-badge { display:inline-block;padding:5px 12px;border-radius:14px;background:linear-gradient(100deg,rgba(201,162,77,.26),rgba(201,162,77,.10));border:1px solid rgba(201,162,77,.45);color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.3px;box-shadow:0 1px 4px rgba(201,162,77,.15); }
+  .vip-badge.warn { background:linear-gradient(100deg,rgba(217,58,48,.22),rgba(217,58,48,.08));border-color:rgba(217,58,48,.55);color:var(--red-lt);box-shadow:0 1px 4px rgba(217,58,48,.18); }
+  .vip-badge.expired { background:linear-gradient(100deg,rgba(217,58,48,.26),rgba(217,58,48,.10));border-color:rgba(217,58,48,.6);color:var(--red-lt); }
+  .vip-renew { color:var(--red-lt);font-size:10px;font-weight:600;letter-spacing:.2px; }
+  .status-dot { width:7px;height:7px;border-radius:50%;background:var(--brand);flex:0 0 7px; }
+  .logout-btn { width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);display:grid;place-items:center; }
+  .logout-btn:hover { color:var(--brand);border-color:var(--brand); }
+  .content-area { padding:22px 28px 32px;flex:1; }
+  .site-footer { border-top:1px solid var(--line);padding:16px 28px;text-align:center;font-size:12px;color:var(--muted);background:var(--card); }
+  .app { width:100%;border-radius:14px;padding:20px;background:var(--card);border:1px solid var(--line); }
+
+  .topbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 0 10px; }
+  .brand { display:flex; align-items:center; gap:8px; font-size:17px; font-weight:700; color:var(--blue-lt); }
+  .brand .logo { width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:15px;background:var(--blue);color:#fff; }
+  .counter { color:var(--muted); font-size:14px; }
+  .counter b { color:var(--txt); font-size:15px; }
+  .top-actions { display:flex; gap:6px; }
+  .ghost { border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--muted); border-radius:8px; padding:6px 10px; font-size:12px; }
+  .ghost:hover { color:var(--txt); border-color:var(--blue); }
+
+  .scorebar { display:grid; grid-template-columns:1fr 52px 1fr; gap:8px; align-items:center; }
+  .team-score { display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;background:var(--card);border:1px solid;min-width:0; }
+  .team-score.blue { border-color:var(--blue); }
+  .team-score.red { border-color:var(--red); }
+  .tname { font-size:16px;font-weight:700;white-space:nowrap; }
+  .blue .tname { color:var(--blue-lt); } .red .tname { color:var(--red-lt); }
+  .tscore { font-size:22px;font-weight:700;min-width:26px;color:var(--txt); }
+  .bar { flex:1;height:9px;border-radius:7px;background:rgba(0,0,0,.45);overflow:hidden;min-width:30px; }
+  .bar i { display:block;height:100%;width:0;border-radius:7px;transition:width .4s; }
+  .blue .bar i { background:var(--blue); }
+  .red .bar i { background:var(--red); }
+  .vs { width:44px;height:48px;margin:0 auto;display:grid;place-items:center;font-size:14px;font-weight:800;font-style:italic;color:#6b3a00;background:linear-gradient(160deg,#ffe07a,var(--gold),#e8961e);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+
+  .qpanel { position:relative;display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:12px 16px;border-radius:10px;background:var(--card);border:1px solid var(--line);overflow:hidden; }
+  .qpanel::before { content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#ffd75e,#e89b1c); }
+  .timer { position:relative;width:52px;height:52px;flex:0 0 52px; }
+  .timer svg { width:100%;height:100%;transform:rotate(-90deg); }
+  .timer circle { fill:none;stroke-width:5; }
+  .timer .track { stroke:rgba(255,255,255,.09); }
+  .timer .prog { stroke:var(--gold);stroke-linecap:round;stroke-dasharray:163.4;stroke-dashoffset:0;transition:stroke-dashoffset .95s linear; }
+  .timer-num { position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1; }
+  .timer-num b { font-size:20px;color:var(--txt); } .timer-num small { display:block;font-size:9px;color:var(--muted);margin-top:2px; }
+  .qbody { flex:1;min-width:0; }
+  .tags { display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px; }
+  .tag { font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--muted); }
+  .tag.no { background:linear-gradient(135deg,#ffd15c,#eda51d);color:#5a3600;font-weight:700; }
+  .tag.mode { background:rgba(46,140,80,.22);color:#7fe0a0; }
+  .qtext { font-size:clamp(15px,1.8vw,18px);line-height:1.55; }
+  .qtext u { color:var(--gold);text-decoration-color:var(--gold);text-underline-offset:4px; }
+  .qtext .em { color:var(--gold);border-bottom:2px solid var(--gold); }
+  .qfeedback { margin-top:6px;font-size:12px;color:var(--muted);min-height:17px; }
+  .qfeedback .ok { color:var(--green); } .qfeedback .no { color:var(--red-lt); }
+
+  .zones { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px; }
+  .zone { padding:10px;border-radius:10px;background:var(--card);border:1px solid;min-width:0; }
+  .zone.blue { border-color:var(--blue); }
+  .zone.red { border-color:var(--red); }
+  .zone-head { display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px; }
+  .zone-name { font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px; }
+  .zone.blue .zone-name { color:var(--blue-lt); } .zone.red .zone-name { color:var(--red-lt); }
+  .dot { width:8px;height:8px;border-radius:50%;display:inline-block; }
+  .blue .dot { background:var(--blue); } .red .dot { background:var(--red); }
+  .state-pill { font-size:10px;padding:3px 8px;border-radius:18px;white-space:nowrap;border:1px solid; }
+  .blue .state-pill { color:var(--blue-lt);border-color:rgba(76,141,255,.4);background:rgba(76,141,255,.1); }
+  .red .state-pill { color:var(--red-lt);border-color:rgba(242,69,61,.4);background:rgba(242,69,61,.1); }
+  .state-pill.win { color:var(--green)!important;border-color:rgba(127,224,160,.5)!important;background:rgba(127,224,160,.12)!important; }
+  .state-pill.lose { color:var(--red-lt)!important;border-color:var(--red)!important;background:var(--card)!important; }
+  .opts { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+  .opt { display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--txt);text-align:left;font-size:12px;font-weight:600;line-height:1.4;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:.16s; }
+  .opt .key { flex:0 0 23px;height:23px;border-radius:6px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);border:1px solid rgba(123,160,91,.35);font-weight:700;font-size:12px; }
+  .zone.blue .opt { border-color:rgba(76,141,255,.4); }
+  .zone.blue .opt .key { background:rgba(76,141,255,.1);color:var(--blue-lt);border-color:rgba(76,141,255,.3); }
+  .zone.red .opt { border-color:rgba(242,69,61,.4); }
+  .zone.red .opt .key { background:rgba(242,69,61,.1);color:var(--red-lt);border-color:rgba(242,69,61,.3); }
+  .opt:hover:not(:disabled) { transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.1); }
+  .zone.blue .opt:hover:not(:disabled) { border-color:var(--blue);background:rgba(76,141,255,.1); }
+  .zone.red .opt:hover:not(:disabled) { border-color:var(--red);background:rgba(242,69,61,.1); }
+  .opt.correct,.zone.blue .opt.correct,.zone.red .opt.correct { border-color:#4eaf6a;background:rgba(78,175,106,.2);box-shadow:0 0 12px rgba(78,175,106,.25); }
+  .opt.correct .key { background:rgba(78,175,106,.35);color:#e6ffe9;border-color:rgba(78,175,106,.5); }
+  .opt.wrong,.zone.blue .opt.wrong,.zone.red .opt.wrong { border-color:var(--red);background:rgba(242,69,61,.2);box-shadow:0 0 12px rgba(242,69,61,.2); }
+  .opt.wrong .key { background:rgba(242,69,61,.3);color:#ffdcd8;border-color:rgba(242,69,61,.5); }
+  .opt:disabled { cursor:default; }
+  .controls { display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:10px; }
+  .ctrl { padding:9px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:12px; }
+  .ctrl:hover { border-color:var(--blue);color:var(--blue-lt); }
+  .ctrl.danger { background:linear-gradient(135deg,#e13b33,#b3211c);border-color:#ff6a60;color:#fff;font-weight:700; }
+  .ctrl.danger:hover { background:linear-gradient(135deg,#f04a41,#c92821); }
+
+  .hidden { display:none!important; }
+  .panel-title { text-align:center;margin:8px 0 22px;font-size:26px;letter-spacing:4px;color:var(--txt); }
+  .setup-tabs { display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:6px; }
+  .setup-tab { padding:9px 18px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-size:14px; }
+  .setup-tab:hover { color:var(--txt); }
+  .setup-tab.on { background:var(--brand);border-color:var(--brand);color:#fff; }
+  .setup-tab.start { background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600; }
+  .setup-tab.start:hover { filter:brightness(1.12); }
+  .setup-tab.start:disabled { opacity:.45;cursor:not-allowed;filter:none; }
+  .set-sec { margin:18px 0; }
+  .set-sec h3 { text-align:center;font-size:14px;font-weight:500;letter-spacing:4px;color:var(--gold);margin:0 0 12px; }
+  .chips { display:flex;flex-wrap:wrap;justify-content:center;gap:9px; }
+  .chip { padding:9px 17px;border-radius:8px;font-size:14px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--txt); }
+  .chip:hover { border-color:rgba(140,170,240,.55); }
+  .chip.on { background:var(--brand);border-color:var(--brand);color:#fff; }
+  .chip.all { border-color:var(--gold);color:var(--gold);font-weight:600; }
+  .chip.all.on { background:var(--gold);border-color:var(--gold);color:#fff; }
+  .chip.disabled { opacity:.4;cursor:not-allowed;text-decoration:line-through; }
+  /* 语文PK 科技感深度优化 */
+  .subject-switch { display:flex;gap:8px;margin-bottom:14px; }
+  .subject-btn { padding:9px 22px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:15px;font-weight:600;cursor:pointer;transition:.15s; }
+  .subject-btn:hover { border-color:var(--brand);color:var(--txt); }
+  .subject-btn.on { background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 0 14px rgba(94,224,176,.25); }
+  #setup .setup-tabs { justify-content:flex-start;gap:6px;padding:2px 0 14px;margin-bottom:18px;border-bottom:1px solid var(--line);counter-reset:stp; }
+  #setup #setupTabs .setup-tab { position:relative;padding:10px 15px;font-size:13px;letter-spacing:.5px;border-radius:7px; }
+  #setup #setupTabs .setup-tab:not(.start)::before { counter-increment:stp;content:counter(stp,decimal-leading-zero);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;opacity:.55;margin-right:8px; }
+  #setup .setup-tab.on { box-shadow:0 0 14px rgba(94,224,176,.3); }
+  #setup .setup-tab.start { letter-spacing:2px;font-weight:600; }
+  #setup .setup-tabs.sub { justify-content:flex-start;padding:0 0 12px;margin:0 0 14px;gap:6px; }
+  #setup .setup-tabs.sub .setup-tab { padding:8px 14px;font-size:12px; }
+  #setup .set-sec { margin:0 0 16px;padding:18px 20px;border:1px solid var(--line);border-radius:11px;background:var(--panel); }
+  #setup .set-sec h3 { display:flex;align-items:center;gap:9px;text-align:left;font-size:13px;letter-spacing:2px;color:var(--txt);font-weight:600;margin:0 0 15px; }
+  #setup .set-sec h3::before { content:'';width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,#5ee0b0,#2e9e7b);box-shadow:0 0 8px rgba(94,224,176,.5);flex:0 0 3px; }
+  #setup .chip-clear { margin-left:auto;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted);font-size:11px;letter-spacing:1px;cursor:pointer; }
+  #setup .chip-clear:hover { border-color:var(--red);color:var(--red-lt);background:rgba(217,58,48,.06); }
+  #setup .chips { justify-content:flex-start;gap:8px; }
+  #setup .chip { font-size:13px;padding:9px 15px;letter-spacing:.3px;display:inline-flex;align-items:center;gap:7px; }
+  #setup .chip .chip-count { display:inline-grid;place-items:center;min-width:20px;height:19px;padding:0 5px;border-radius:10px;background:rgba(120,200,170,.14);color:var(--brand);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1; }
+  #setup .chip.on .chip-count { background:rgba(255,255,255,.25);color:#fff; }
+  #setup .chip .chip-count.zero { background:rgba(150,150,150,.14);color:var(--muted); }
+  #setup .chip.on { box-shadow:0 0 12px rgba(94,224,176,.3); }
+  /* 比赛设置 科技感优化 */
+  #setup .tech-config { position:relative;border:1px solid var(--line);border-radius:13px;padding:16px 18px;background:
+    radial-gradient(ellipse 60% 40% at 92% -10%,rgba(94,224,176,.10),transparent 70%),var(--card); }
+  #setup .cfg-top-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px; }
+  #setup .cfg-section { padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--panel); }
+  #setup .cfg-top-grid .cfg-section { margin-bottom:0; }
+  #setup #pane-match > .tech-config > .cfg-section:last-of-type { margin-bottom:12px; }
+  #setup .cfg-section-title { display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--txt);margin:0 0 10px;letter-spacing:.5px; }
+  #setup .cfg-section-title .cs-ico { width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;background:var(--brand-soft);color:var(--brand); }
+  #setup .tech-config .config-grid { gap:10px 12px;max-width:none;grid-template-columns:repeat(2,1fr); }
+  #setup .tech-config .field { gap:5px; }
+  #setup .tech-config .field label { font-size:11px;letter-spacing:.3px;color:var(--muted); }
+  #setup .tech-config .field input,#setup .tech-config .field select {
+    height:38px;padding:0 12px;border-radius:8px;font-size:13px;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  #setup .tech-config .field input:focus,#setup .tech-config .field select:focus { border-color:var(--brand);box-shadow:0 0 0 3px rgba(94,224,176,.15); }
+  #setup .tech-config .form-actions { margin-top:0;display:flex;align-items:center;gap:14px; }
+  #setup .tech-config .form-actions .btn { padding:8px 26px;letter-spacing:2px;box-shadow:0 0 14px rgba(94,224,176,.25);border-radius:8px; }
+  #setup .tech-config .note { font-size:11px;letter-spacing:.3px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line); }
+  /* 模式卡片强化 */
+  .mode-choices { grid-template-columns:1fr 1fr;gap:10px;margin-top:2px; }
+  .mode-choice { gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card); }
+  .mode-choice:has(input:checked) { border-color:var(--brand);background:var(--brand-soft);box-shadow:0 2px 12px rgba(94,224,176,.14); }
+  .mode-choice input { width:15px;height:15px;margin-top:2px;accent-color:var(--brand);flex:none; }
+  .mode-choice .mc-body b { font-size:13px;margin-bottom:3px;letter-spacing:.5px; }
+  .mode-choice .mc-body small { font-size:11px;line-height:1.4; }
+  /* 新增/编辑题目 科技感优化 */
+  #qForm.tech-form { border-color:rgba(94,224,176,.45);box-shadow:0 0 20px rgba(94,224,176,.1); }
+  #qForm .tech-form-head { display:flex;align-items:center;gap:9px;margin-bottom:18px; }
+  #qForm .tech-form-head h3 { margin:0;font-size:15px;font-weight:600;letter-spacing:1px; }
+  #qForm .tech-form-tag { margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:1.5px;color:var(--brand); }
+  #qForm .field label { font-size:12px;letter-spacing:.5px; }
+  #qForm input,#qForm select,#qForm textarea {
+    height:40px;padding:0 12px;border-radius:8px;font-size:13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  #qForm textarea { height:76px;min-height:76px;padding:11px 12px;line-height:1.5; }
+  #qForm input:focus,#qForm select:focus,#qForm textarea:focus { border-color:var(--brand);box-shadow:0 0 0 3px rgba(94,224,176,.15); }
+  #qForm .form-actions .btn { letter-spacing:1px; }
+  .field-hint { font-size:11px;color:var(--muted);margin-top:2px; }
+  .field-hint.bad { color:var(--red-lt); }
+  .q-example { margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--brand-soft);border:1px dashed rgba(94,224,176,.4);font-size:12px;line-height:1.7; }
+  .q-example .qe-title { font-weight:700;color:var(--brand);margin-bottom:4px; }
+  .q-example .qe-code { color:var(--txt);word-break:break-all; }
+  .q-example .qe-code u { color:var(--gold); }
+  .q-example .qe-code .em { color:var(--gold);border-bottom:2px solid var(--gold); }
+  .q-example .qe-note { color:var(--muted);font-size:11px;margin-top:3px; }
+  .cfg-edit-tip { font-size:12px;color:var(--muted);align-self:center;letter-spacing:.3px; }
+  .cfg-edit-tip.editing { color:var(--brand);font-weight:600; }
+  #setup .tech-config .field input:disabled { opacity:1;background:rgba(120,200,170,.05);color:var(--txt);-webkit-text-fill-color:var(--txt); }
+  .plan-list { display:flex;flex-direction:column;gap:9px;max-width:620px; }
+  .plan-item { position:relative;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13px; }
+  .plan-item::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:10px 0 0 10px;background:var(--line); }
+  .plan-item .pi-idx { flex:0 0 26px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--muted);letter-spacing:1px; }
+  .plan-item .pi-name { width:64px;flex:0 0 64px;font-weight:600; }
+  .plan-item .pi-val { flex:1;color:var(--muted);line-height:1.6;word-break:break-all; }
+  .plan-item .pi-btn { flex:0 0 auto;min-width:76px; }
+  .plan-item.done { border-color:var(--brand);background:var(--brand-soft); }
+  .plan-item.done::before { background:linear-gradient(180deg,#5ee0b0,#2e9e7b);box-shadow:0 0 8px rgba(94,224,176,.5); }
+  .plan-item.done .pi-idx,.plan-item.done .pi-val { color:var(--brand); }
+  .plan-item.error { border-color:var(--red);background:rgba(217,58,48,.07); }
+  .plan-item.error::before { background:var(--red);box-shadow:0 0 8px rgba(217,58,48,.4); }
+  .plan-item.error .pi-name,.plan-item.error .pi-val { color:var(--red-lt); }
+  .plan-item .pi-err-tip { font-size:11px;color:var(--red-lt);margin-left:8px; }
+  .plan-item .pi-btn.pi-err { opacity:.75;cursor:not-allowed;border-color:var(--red);color:var(--red-lt);background:rgba(217,58,48,.1); }
+  .plan-status { text-align:left;font-size:12px;color:var(--muted);margin:14px 0;max-width:620px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.3px; }
+  .plan-status.bad { color:var(--red-lt); }
+  .plan-status.good { color:var(--green); }
+  .custom-count { display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px; }
+  .custom-count input { width:200px;padding:9px 12px;border-radius:8px;border:1px solid var(--blue);background:var(--card);color:var(--txt);font-size:13px;outline:none; }
+  .admin-entry { display:block;margin:14px auto 0;background:transparent;border:1px dashed var(--line);color:var(--muted);border-radius:8px;padding:8px 16px;font-size:12px; }
+  .admin-entry:hover { color:var(--gold);border-color:var(--gold); }
+  .result-title { text-align:center;font-size:34px;letter-spacing:8px;color:var(--gold);margin:22px 0 6px; }
+  .result-sub { text-align:center;color:var(--muted);font-size:14px;margin-bottom:24px; }
+  .result-actions { display:flex;justify-content:center;gap:12px;margin-top:28px;flex-wrap:wrap; }
+
+  /* 管理后台 */
+  .tabs { display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px; }
+  .adm-head { display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px; }
+  .adm-head h2 { font-size:18px;margin:0;font-weight:600; }
+  .adm-actions { display:flex;gap:8px;flex-wrap:wrap; }
+  .btn { padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font-size:13px; }
+  .btn:hover { border-color:var(--blue);color:var(--txt); }
+  .btn.primary { background:var(--brand);border-color:var(--brand);color:#fff; }
+  .btn.danger { background:var(--card);border-color:var(--red);color:var(--red-lt); }
+  .btn.sm { padding:5px 10px;font-size:12px; }
+  .btn:disabled { opacity:.5;cursor:not-allowed;filter:grayscale(.4);box-shadow:none!important; }
+  .field { display:flex;flex-direction:column;gap:6px; }
+  .field label { font-size:12px;color:var(--muted); }
+  .field input,.field select,.field textarea {
+    width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card);color:var(--txt);font-size:13px;outline:none;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus { border-color:var(--blue); }
+  .field textarea { resize:vertical;min-height:64px;line-height:1.6; }
+  .filters { display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px; }
+  .filters input,.filters select { padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:13px; }
+  .filters input { flex:1;min-width:150px; }
+  .table-wrap { border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:520px; }
+  table { width:100%;border-collapse:collapse;font-size:13px; }
+  th,td { padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top; }
+  th { position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:600;z-index:1;white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  td.qcell { max-width:420px;line-height:1.5; }
+  td.qsrc { white-space:nowrap; }
+  .pill { display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;background:rgba(76,141,255,.14);color:var(--blue-lt);white-space:nowrap; }
+  .pill.g { background:rgba(127,224,160,.12);color:var(--green); }
+  .pill.teacher { background:rgba(255,193,92,.16);color:var(--gold); }
+  .btn.sm.adopt,.btn.sm.copyMine { border-color:var(--brand);color:var(--brand); }
+  .row-actions { display:flex;gap:6px;white-space:nowrap; }
+  .empty { text-align:center;color:var(--muted);padding:28px;font-size:13px; }
+  .list-foot { text-align:right;color:var(--muted);font-size:12px;margin-top:9px; }
+  .bank-hero { display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:14px; }
+  .bank-hero-main { display:flex;align-items:center;gap:14px; }
+  .bank-hero-icon { width:44px;height:44px;border-radius:11px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-size:22px;flex:0 0 44px; }
+  .bank-hero h2 { margin:0 0 3px;font-size:18px;font-weight:600; }
+  .bank-hero p { margin:0;font-size:12px;color:var(--muted); }
+  .bank-stats { display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px; }
+  .bank-stats .bs { flex:1;min-width:120px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel); }
+  .bank-stats .bs b { display:block;font-size:20px;color:var(--brand); }
+  .bank-stats .bs span { font-size:12px;color:var(--muted); }
+  .member-card { border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--panel); }
+  .member-head { display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px; }
+  .member-title { display:flex;align-items:baseline;gap:12px; }
+  .member-title h2 { margin:0;font-size:17px;font-weight:600; }
+  .member-title span { font-size:12px;color:var(--muted); }
+  .member-table { table-layout:auto;width:100%; }
+  .member-table th,.member-table td { text-align:center;vertical-align:middle;padding:10px 5px;white-space:nowrap;font-size:12px; }
+  .member-table .btn.sm { padding:4px 7px;font-size:11px; }
+  .member-table th:first-child,.member-table td:first-child { text-align:center; }
+  .member-table .col-idx { width:44px;color:var(--muted);font-variant-numeric:tabular-nums; }
+  .member-table .col-act { width:180px; }
+  .member-table .row-actions { justify-content:center; }
+  .member-table .idx-num { display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:600; }
+  .member-table .idx-none { color:var(--muted); }
+  .member-table .cell-name { font-weight:600;color:var(--txt); }
+  .member-table .cell-pass { letter-spacing:2px;color:var(--muted);font-size:12px; }
+  .member-table .cell-none { font-size:12px;color:var(--muted); }
+  .member-table .pk-count { display:inline-block;padding:3px 10px;border-radius:12px;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums; }
+  .member-table .subject-tag { display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap; }
+  .member-table .subject-tag.cn { background:rgba(94,224,176,.14);color:var(--brand); }
+  .member-table .subject-tag.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
+  .member-table .admin-row { background:rgba(123,160,91,.06); }
+  .member-table .admin-name-wrap { display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap; }
+  .member-table .admin-badge { display:inline-block;padding:2px 8px;border-radius:10px;background:rgba(201,162,77,.16);color:var(--gold);font-size:10px;font-weight:600;letter-spacing:.5px; }
+  .member-table .toggle-enable { color:var(--red-lt);border-color:rgba(217,58,48,.6);background:rgba(217,58,48,.14); }
+  .member-table .vip-days { color:var(--gold);font-weight:600;font-size:12px; }
+  .member-table .vip-left { color:var(--brand);font-weight:600;font-size:12px; }
+  .member-table .vip-expired { color:var(--red-lt);font-size:12px; }
+  .member-table .self-name-wrap { display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap; }
+  .member-table .self-badge { color:var(--muted);font-size:12px;font-weight:500; }
+  .member-table .verify { color:var(--brand);border-color:var(--brand); }
+  /* 战绩记录表格 */
+  .h-time { font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;white-space:nowrap; }
+  .h-result { display:inline-block;padding:3px 12px;border-radius:12px;font-size:12px;font-weight:700;white-space:nowrap; }
+  .h-result.win { background:rgba(78,175,106,.15);color:var(--green); }
+  .h-result.lose { background:rgba(217,58,48,.14);color:var(--red-lt); }
+  .h-result.draw { background:rgba(154,122,44,.16);color:var(--gold); }
+  .h-score { font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap; }
+  .h-score i { color:var(--muted);font-style:normal;margin:0 2px; }
+  .h-count { font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap; }
+  .form-card { border:1px solid var(--blue);border-radius:11px;padding:16px;margin-bottom:16px;background:var(--card); }
+  .form-card h3 { margin:0 0 14px;font-size:15px;color:var(--blue-lt); }
+  .grid2 { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+  .grid4 { display:grid;grid-template-columns:repeat(4,1fr);gap:10px; }
+  .form-actions { display:flex;gap:9px;margin-top:14px; }
+  .config-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:700px; }
+  .stat-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px; }
+  .stat { border:1px solid var(--line);border-radius:10px;padding:14px;background:rgba(255,255,255,.03); }
+  .stat b { display:block;font-size:24px;color:var(--brand); }
+  .stat span { font-size:12px;color:var(--muted); }
+  .mode-choices { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px; }
+  .mode-choice { display:flex;align-items:flex-start;gap:9px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;transition:.15s; }
+  .mode-choice:has(input:checked) { border-color:var(--brand);background:var(--brand-soft); }
+  .mode-choice:has(input:disabled) { cursor:default;opacity:.72; }
+  .mode-choice input { margin-top:3px;accent-color:var(--brand); }
+  .mode-choice .mc-body b { display:block;font-size:13px;margin-bottom:2px; }
+  .mode-choice .mc-body small { display:block;font-size:11px;color:var(--muted);line-height:1.4; }
+  .note { font-size:12px;color:var(--muted);line-height:1.7;margin-top:14px; }
+  .dash-card { border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;background:var(--panel); }
+  .dash-card h3 { margin:0 0 14px;font-size:15px;font-weight:600; }
+  .bar-row { display:grid;grid-template-columns:110px 1fr 42px;align-items:center;gap:12px;margin-bottom:10px;font-size:13px; }
+  .bar-row .track { height:9px;border-radius:6px;background:rgba(127,127,127,.16);overflow:hidden; }
+  .bar-row .fill { height:100%;border-radius:6px;background:var(--brand); }
+  .bar-row .num { text-align:right;color:var(--muted); }
+  .dash-grid { display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start; }
+  .dash-grid .dash-card { margin-bottom:0; }
+  .dash-hero { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;border-radius:12px;background:var(--brand-soft);border:1px solid var(--line);margin-bottom:16px; }
+  .dash-hero h2 { margin:0 0 4px;font-size:19px; }
+  .dash-hero p { margin:0;font-size:12px;color:var(--muted); }
+  .dash-hero .badge { padding:6px 14px;border-radius:20px;background:var(--brand);color:#fff;font-size:12px;white-space:nowrap; }
+  /* 会费管理页头 */
+  .dues-hero { position:relative;overflow:hidden;background:linear-gradient(120deg,#3a2f12 0%,#4a3a16 50%,#2c2a14 100%);border:1px solid rgba(232,200,122,.32);padding:22px 26px;border-radius:12px;margin-bottom:16px; }
+  .dues-hero-grid { position:absolute;inset:0;background-image:linear-gradient(rgba(232,200,122,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(232,200,122,.07) 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(to right,#000,transparent 88%);-webkit-mask-image:linear-gradient(to right,#000,transparent 88%); }
+  .dues-hero-content { position:relative;z-index:1; }
+  .dues-status { display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:2px;color:#e8c87a;font-weight:600;margin-bottom:10px; }
+  .dues-pulse { width:7px;height:7px;border-radius:50%;background:#e8c87a;box-shadow:0 0 8px #e8c87a;animation:lbBlink 1.8s infinite; }
+  .dues-hero h2 { margin:0 0 4px;font-size:22px;color:#fff;letter-spacing:2px; }
+  .dues-hero p { margin:0;font-size:12px;color:rgba(255,255,255,.7); }
+  .dues-tag { display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600; }
+  .dues-tag.sys { background:rgba(76,141,255,.14);color:var(--blue-lt); }
+  .dues-tag.self { background:rgba(150,150,150,.18);color:var(--muted); }
+  .dues-tag.ok { background:rgba(78,175,106,.16);color:var(--green); }
+  .dues-tag.soon { background:rgba(217,58,48,.14);color:var(--red-lt); }
+  .dues-tag.expired { background:rgba(217,58,48,.2);color:var(--red-lt); }
+  /* 科技感数据看板 */
+  .tech-hero { position:relative;overflow:hidden;background:linear-gradient(120deg,#12243a 0%,#173a4a 50%,#12302e 100%);border:1px solid rgba(90,220,190,.28);padding:26px 28px;min-height:150px;align-items:flex-start;box-shadow:0 10px 30px rgba(18,48,58,.18); }
+  .tech-hero-grid { position:absolute;inset:0;background-image:linear-gradient(rgba(120,230,200,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(120,230,200,.08) 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(to right,#000,transparent 85%); }
+  .tech-hero-glow { position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(90,230,190,.28),transparent 70%);filter:blur(6px); }
+  .tech-hero-scan { position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(120,235,220,.55),transparent);box-shadow:0 0 14px 2px rgba(120,235,220,.2);animation:techScan 6s ease-in-out infinite; }
+  @keyframes techScan { 0%,100%{ top:4%;opacity:0 } 15%{opacity:.8} 85%{opacity:.8} 50%{ top:96% } }
+  .tech-corner { position:absolute;width:22px;height:22px;border-color:rgba(120,235,220,.45);border-style:solid;z-index:1; }
+  .tech-corner.tl { left:12px;top:12px;border-width:2px 0 0 2px;border-radius:4px 0 0 0; }
+  .tech-corner.br { right:12px;bottom:12px;border-width:0 2px 2px 0;border-radius:0 0 4px 0; }
+  .tech-clock-label { font-size:9px;letter-spacing:1.5px;color:#5fa894;margin-top:4px;font-family:ui-monospace,monospace; }
+  .tech-card-head { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px; }
+  .tech-card-head h3 { margin:0; }
+  .tech-card-tag { font-size:10px;letter-spacing:1px;color:var(--muted);padding:3px 9px;border:1px solid var(--line);border-radius:12px;white-space:nowrap; }
+  .tech-card .fill { position:relative; }
+  .tech-card .fill::after { content:'';position:absolute;right:0;top:0;bottom:0;width:3px;background:#eafff8;box-shadow:0 0 8px #5ee0b0;opacity:.75; }
+  .tech-hero-content,.tech-hero-right { position:relative;z-index:1; }
+  .tech-status { display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:2px;color:#7fe6c4;font-weight:600;margin-bottom:12px; }
+  .tech-pulse { width:8px;height:8px;border-radius:50%;background:#5ee0b0;box-shadow:0 0 0 0 rgba(94,224,176,.7);animation:techPulse 2s infinite; }
+  @keyframes techPulse { 0%{box-shadow:0 0 0 0 rgba(94,224,176,.7)} 70%{box-shadow:0 0 0 10px rgba(94,224,176,0)} 100%{box-shadow:0 0 0 0 rgba(94,224,176,0)} }
+  .tech-hero h2 { color:#eafff8;font-size:24px;letter-spacing:1px;text-shadow:0 0 18px rgba(120,230,200,.35); }
+  .tech-hero p { color:#9fd8c8;font-size:12px;letter-spacing:.5px; }
+  .tech-hero-right { text-align:right; }
+  .tech-hero .badge { background:linear-gradient(135deg,#2e9e7b,#1d6f66);box-shadow:0 0 16px rgba(60,200,160,.35);letter-spacing:1px; }
+  .tech-clock { margin-top:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;letter-spacing:2px;color:#7fe6c4;text-shadow:0 0 12px rgba(120,230,200,.4); }
+  .tech-stat { position:relative;overflow:hidden;background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(238,246,242,.75));border-color:rgba(90,180,150,.3); }
+  .tech-stat::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#5ee0b0,#2e9e7b);box-shadow:0 0 12px rgba(94,224,176,.6); }
+  .tech-stat-top { display:flex;justify-content:space-between;align-items:center;margin-bottom:8px; }
+  .tech-stat-ico { font-size:15px;color:var(--brand); }
+  .tech-stat-tag { font-size:9px;letter-spacing:1.5px;color:var(--muted);font-family:ui-monospace,monospace; }
+  .tech-stat b { font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:1px;font-size:26px; }
+  .tech-card { position:relative;border-color:rgba(90,180,150,.28); }
+  .tech-card h3 { display:flex;align-items:center;gap:8px;letter-spacing:1px; }
+  .tech-h3-bar { width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,#5ee0b0,#2e9e7b);box-shadow:0 0 8px rgba(94,224,176,.5); }
+  .tech-card .track { background:rgba(90,150,130,.14); }
+  .tech-card .fill { background:linear-gradient(90deg,#2e9e7b,#5ee0b0);box-shadow:0 0 8px rgba(94,224,176,.35); }
+  .outcome-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center; }
+  .outcome-grid .oc { padding:14px 8px;border-radius:10px;border:1px solid var(--line); }
+  .outcome-grid .oc b { display:block;font-size:22px; }
+  .outcome-grid .oc span { font-size:12px;color:var(--muted); }
+  .outcome-grid .oc.blue b { color:var(--blue); }
+  .outcome-grid .oc.red b { color:var(--red); }
+  .outcome-grid .oc.draw b { color:var(--gold); }
+  /* 数据看板统计卡区：8 卡四列两行，科技数据感 */
+  /* 数据看板一屏化压缩 */
+  #dashboard { padding-bottom:0; }
+  #dashboard .tech-hero { min-height:104px;padding:16px 22px; }
+  #dashboard .tech-status { margin-bottom:6px;font-size:9px; }
+  #dashboard .tech-hero h2 { font-size:20px; }
+  #dashboard .tech-hero p { font-size:11px; }
+  #dashboard .tech-clock { margin-top:6px;font-size:18px; }
+  #dashboard .tech-clock-label { font-size:8px;margin-top:2px; }
+  #dashboard .stat-grid.dash-stats { grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px; }
+  #dashboard .tech-stat { padding:9px 12px; }
+  #dashboard .tech-stat-top { margin-bottom:3px; }
+  #dashboard .tech-stat b { font-size:20px; }
+  #dashboard .tech-stat > span:last-child { font-size:11px; }
+  #dashboard .tech-stat-ico { font-size:12px; }
+  #dashboard .dash-card { padding:11px 14px;margin-bottom:10px; }
+  #dashboard .tech-card-head { margin-bottom:8px; }
+  #dashboard .dash-card h3 { font-size:13px; }
+  #dashboard .bar-row { margin-bottom:5px;font-size:12px;grid-template-columns:96px 1fr 38px;gap:9px; }
+  .tech-stat { transition:transform .2s,box-shadow .2s,border-color .2s; }
+  .tech-stat:hover { transform:translateY(-2px);border-color:rgba(94,224,176,.55);box-shadow:0 8px 24px rgba(18,80,70,.14); }
+  .tech-stat::after { content:'';position:absolute;right:-20px;bottom:-20px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(94,224,176,.09),transparent 70%);pointer-events:none; }
+  .tech-stat.stat-blue::before { background:linear-gradient(180deg,var(--blue),rgba(76,141,255,.35));box-shadow:0 0 12px rgba(76,141,255,.5); }
+  .tech-stat.stat-blue b { color:var(--blue-lt); }
+  .tech-stat.stat-draw::before { background:linear-gradient(180deg,var(--gold),rgba(154,122,44,.35));box-shadow:0 0 12px rgba(232,200,122,.5); }
+  .tech-stat.stat-draw b { color:var(--gold); }
+  .tech-stat.stat-red::before { background:linear-gradient(180deg,var(--red),rgba(217,58,48,.35));box-shadow:0 0 12px rgba(217,58,48,.5); }
+  .tech-stat.stat-red b { color:var(--red-lt); }
+  .tech-stat.stat-rate::before { background:linear-gradient(180deg,#8b6bb5,rgba(139,107,181,.35));box-shadow:0 0 12px rgba(139,107,181,.5); }
+  .tech-stat.stat-rate b { color:#8b6bb5; }
+  .mini-stats { display:flex;flex-direction:column;gap:10px; }
+  .mini-stats .ms { display:flex;justify-content:space-between;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--panel); }
+  .mini-stats .ms b { color:var(--brand); }
+  .toast { position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(20,35,70,.96);border:1px solid var(--blue);color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.4); }
+  .login-mask { position:fixed;inset:0;z-index:200;background:var(--card);display:grid;grid-template-columns:1fr 1fr; }
+  #selfRegMask { z-index:250; }
+  .login-self { text-align:center;margin-top:14px; }
+  .login-self button { background:none;border:none;color:var(--brand);cursor:pointer;font-size:13px;font-weight:600; }
+  .login-self button:hover { text-decoration:underline; }
+  .block-mask { position:fixed;inset:0;z-index:300;background:linear-gradient(145deg,var(--bg1),var(--bg2));display:grid;place-items:center;padding:24px; }
+  .block-card { max-width:440px;width:100%;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:40px 34px;box-shadow:0 20px 60px rgba(0,0,0,.18); }
+  .block-ico { width:72px;height:72px;margin:0 auto 20px;border-radius:50%;background:rgba(217,58,48,.12);color:var(--red);display:grid;place-items:center;font-size:34px; }
+  .block-card h2 { font-size:20px;margin:0 0 10px;color:var(--txt); }
+  .block-card p { font-size:14px;line-height:1.7;color:var(--muted);margin:0 0 24px; }
+  .block-card .block-reason { display:inline-block;padding:6px 14px;border-radius:10px;background:rgba(217,58,48,.1);color:var(--red-lt);font-size:13px;font-weight:600;margin-bottom:22px; }
+  /* ===== 登录页左侧：人文 × AI 科技 深度融合 ===== */
+  .login-brand {
+    position:relative;overflow:hidden;isolation:isolate;
+    background:radial-gradient(ellipse 90% 70% at 72% 18%,#163b3e 0%,#0e2b30 42%,#06161d 100%);
+    color:#fff;padding:38px 46px;display:flex;flex-direction:column;
+  }
+  .login-brand::before {
+    content:"";position:absolute;z-index:-1;width:600px;height:600px;right:-230px;top:-230px;
+    border:1px solid rgba(120,220,210,.13);border-radius:50%;
+    box-shadow:0 0 0 70px rgba(120,220,210,.025),0 0 0 150px rgba(120,220,210,.015);
+  }
+  .login-brand::after {
+    content:"";position:absolute;z-index:-1;width:380px;height:380px;left:-170px;bottom:-200px;
+    border:1px solid rgba(232,200,122,.12);border-radius:50%;
+  }
+  .lb-grid {
+    position:absolute;inset:0;z-index:-2;
+    background-image:linear-gradient(rgba(110,200,190,.09) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(110,200,190,.09) 1px,transparent 1px);
+    background-size:42px 42px;
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 82%);
+    mask-image:linear-gradient(180deg,#000 0%,transparent 82%);
+    animation:lbGridDrift 18s linear infinite;
+  }
+  @keyframes lbGridDrift { to { background-position:0 42px,42px 0; } }
+  .lb-scan {
+    position:absolute;left:0;right:0;height:1px;top:0;z-index:-1;
+    background:linear-gradient(90deg,transparent,rgba(120,235,220,.7),transparent);
+    box-shadow:0 0 18px 3px rgba(120,235,220,.28);
+    animation:lbScan 6.5s ease-in-out infinite;
+  }
+  @keyframes lbScan { 0%,100%{ top:6%;opacity:0 } 16%{opacity:.85} 84%{opacity:.85} 50%{ top:92% } }
+  .lb-dots { position:absolute;inset:0;z-index:-1;opacity:.5;
+    background-image:radial-gradient(rgba(180,230,220,.5) 1px,transparent 1px);
+    background-size:26px 26px;background-position:8px 12px;
+    -webkit-mask-image:radial-gradient(ellipse 60% 55% at 62% 35%,#000,transparent 75%);
+    mask-image:radial-gradient(ellipse 60% 55% at 62% 35%,#000,transparent 75%);
+  }
+  .brand-top { display:flex;align-items:center;gap:12px;position:relative;z-index:2; }
+  .brand-top .logo {
+    width:44px;height:44px;border-radius:11px;display:grid;place-items:center;
+    font-size:23px;font-weight:700;font-family:"KaiTi","STKaiti",serif;
+    background:linear-gradient(145deg,#bfeae2,#5aa89c);color:#07231f;
+    box-shadow:0 4px 18px rgba(120,220,210,.3),inset 0 0 0 1px rgba(255,255,255,.35);
+  }
+  .brand-top b { font-size:18px;display:block;letter-spacing:2px; }
+  .brand-top small { font-size:11px;opacity:.68;letter-spacing:1px; }
+  .lb-badge {
+    margin-left:auto;font-size:10px;letter-spacing:1.5px;padding:5px 11px;border-radius:20px;
+    color:rgba(150,235,220,.9);border:1px solid rgba(120,220,210,.35);background:rgba(120,220,210,.08);
+    display:flex;align-items:center;gap:6px;
+  }
+  .lb-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:#6fe3d2;box-shadow:0 0 8px #6fe3d2;animation:lbBlink 1.8s infinite;}
+  @keyframes lbBlink{50%{opacity:.25}}
+  /* AI 知识图谱图形 */
+  .lb-art { position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;min-height:230px;margin:6px 0 -6px; }
+  .lb-graph { width:min(100%,330px);height:auto;overflow:visible; }
+  .lb-ring-a { transform-origin:165px 165px;animation:lbSpin 34s linear infinite; }
+  .lb-ring-b { transform-origin:165px 165px;animation:lbSpin 22s linear infinite reverse; }
+  @keyframes lbSpin { to { transform:rotate(360deg); } }
+  .lb-node { animation:lbNodeGlow 3s ease-in-out infinite; }
+  .lb-node:nth-of-type(2n){ animation-delay:.7s; }
+  .lb-node:nth-of-type(3n){ animation-delay:1.4s; }
+  @keyframes lbNodeGlow { 0%,100%{ opacity:.72 } 50%{ opacity:1 } }
+  .lb-core { animation:lbCorePulse 3.4s ease-in-out infinite;transform-origin:165px 165px; }
+  @keyframes lbCorePulse { 0%,100%{ transform:scale(1) } 50%{ transform:scale(1.045) } }
+  .lb-hero { position:relative;z-index:2; }
+  .lb-verse {
+    font-family:"KaiTi","STKaiti","Songti SC",serif;font-size:14px;letter-spacing:4px;
+    color:rgba(160,232,218,.9);padding-left:14px;border-left:2px solid rgba(120,220,210,.55);margin-bottom:14px;
+  }
+  .lb-title { margin:0;display:flex;flex-direction:column;gap:2px; }
+  .lb-title span {
+    font-family:"KaiTi","STKaiti","Songti SC",serif;font-size:clamp(38px,4.6vw,60px);
+    line-height:1.1;font-weight:700;letter-spacing:6px;
+    background:linear-gradient(100deg,#fff 8%,#d8f0e8 48%,#e8c87a 100%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 4px 16px rgba(0,0,0,.35));
+  }
+  .lb-title .lb-title-sub { padding-left:2.2em; }
+  .lb-vs { display:flex;align-items:center;gap:13px;margin:18px 0 12px; }
+  .lb-vs-line { height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(232,200,122,.5)); }
+  .lb-vs-line.right { background:linear-gradient(90deg,rgba(232,200,122,.5),transparent); }
+  .lb-vs-core {
+    width:50px;height:50px;flex:none;border-radius:50%;display:grid;place-items:center;
+    font-size:17px;font-weight:800;font-style:italic;letter-spacing:1px;color:#07231f;
+    background:radial-gradient(circle at 35% 30%,#f6e2ae,#d4ac55 70%,#a67c2e);
+    box-shadow:0 0 0 5px rgba(232,200,122,.12),0 0 28px rgba(232,200,122,.45);
+    animation:lbPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes lbPulse {
+    0%,100%{ box-shadow:0 0 0 5px rgba(232,200,122,.12),0 0 22px rgba(232,200,122,.4); transform:scale(1); }
+    50%{ box-shadow:0 0 0 10px rgba(232,200,122,.05),0 0 40px rgba(232,200,122,.6); transform:scale(1.06); }
+  }
+  .lb-desc { font-size:13px;opacity:.78;letter-spacing:2px;margin:0; }
+  .lb-footer { font-size:10px;opacity:.42;display:block;margin-top:26px;letter-spacing:1px; }
+  .login-side { display:flex;align-items:center;justify-content:center;padding:32px;background:var(--bg1); }
+  .login-card { width:min(360px,100%); }
+  .login-card h2 { font-size:24px;margin:0 0 6px; }
+  .login-card p { font-size:12px;color:var(--muted);margin:0 0 22px; }
+  .login-card .field { margin-bottom:14px; }
+  .login-card input { width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:13px;outline:none; }
+  .login-card input:focus { border-color:var(--brand); }
+  .login-card .btn { width:100%;margin-top:8px; }
+  .pwd-wrap { position:relative; }
+  .pwd-wrap input { padding-right:64px; }
+  .pwd-toggle { position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;padding:6px 10px; }
+  .pwd-toggle:hover { color:var(--brand); }
+  .login-err { text-align:center;font-size:12px;color:var(--red-lt);min-height:18px;margin-top:8px; }
+  .login-foot { text-align:center;font-size:11px;color:var(--muted);margin-top:10px; }
+  .modal-mask { position:fixed;inset:0;z-index:150;background:rgba(10,16,30,.5);display:grid;place-items:center;padding:20px; }
+  .modal-box { width:min(620px,100%);max-height:90vh;overflow-y:auto;border-radius:14px;border:1px solid var(--line);background:var(--solid);color:var(--txt);padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.3); }
+  .modal-box h2 { font-size:20px;margin:0 0 6px; }
+  .modal-desc { font-size:12px;color:var(--muted);margin:0 0 18px;line-height:1.6; }
+  .modal-actions { display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px; }
+  .import-mode { padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:16px; }
+  .import-mode b { font-size:13px; }
+  .import-mode label { display:flex;align-items:center;gap:8px;font-size:13px;margin-top:9px;color:var(--txt); }
+  .import-mode small { color:var(--muted); }
+  .paste-area { width:100%;min-height:150px;padding:12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:13px;resize:vertical;outline:none; }
+  .paste-area:focus { border-color:var(--brand); }
+  .import-status { font-size:12px;color:var(--muted);margin:8px 0 18px; }
+  .modal-foot { display:flex;justify-content:flex-end;gap:10px; }
+  .modal-foot .btn { min-width:120px; }
+
+  @media (max-width:820px) {
+    .login-mask { grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow-y:auto; }
+    .login-brand { padding:24px;min-height:180px; }
+    .lb-badge { font-size:9px;padding:4px 8px; }
+    .lb-art { min-height:130px;margin:2px 0; }
+    .lb-graph { width:min(100%,190px); }
+    .lb-verse { font-size:12px;margin-bottom:8px; }
+    .lb-title span { font-size:30px;letter-spacing:3px; }
+    .lb-vs { margin:10px 0 6px; }
+    .lb-vs-core { width:40px;height:40px;font-size:13px; }
+    .lb-desc,.lb-footer { display:none; }
+    .login-side { padding:24px 18px;align-items:flex-start; }
+    .layout { flex-direction:column; }
+    .sidebar { width:100%;flex:none;height:auto;position:static; }
+    .brand-box { padding:12px 14px; }
+    .side-menu { display:flex;gap:6px;overflow-x:auto;padding:8px 10px; }
+    .menu-group { display:flex;gap:6px;border:none;margin:0;padding:0;flex:none; }
+    .menu-item { width:auto;white-space:nowrap;margin:0;padding:9px 12px; }
+    .side-themes { padding:8px 10px; }
+    .menu-item .arrow,.side-foot { display:none; }
+    .page-head { padding:14px 16px; }
+    .content-area { padding:14px 12px 24px; }
+    .site-footer { padding:14px 12px; }
+    .app { padding:10px; }
+    .topbar { flex-wrap:wrap; } .counter { order:3;width:100%;text-align:center; }
+    .scorebar { grid-template-columns:1fr 44px 1fr;gap:6px; }
+    .team-score { gap:8px;padding:9px; } .tname { font-size:14px; } .tscore { font-size:20px; }
+    .vs { width:42px;height:50px;font-size:13px; }
+    .zones { grid-template-columns:1fr; } .controls { grid-template-columns:1fr 1fr; }
+    .qpanel { padding:14px;gap:11px; }
+    .grid2,.grid4,.config-grid,.stat-grid,.dash-grid { grid-template-columns:1fr 1fr; }
+    .bar-row { grid-template-columns:82px 1fr 34px;gap:8px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand-box">
+    <div class="logo">趣</div>
+    <div><div class="brand-name">趣课PK系统</div><div class="brand-slogan">趣学善练，一课一决胜</div></div>
+  </div>
+  <nav class="side-menu" id="sideNav">
+    <div class="menu-group">
+      <button class="menu-item" data-nav="dashboard" id="dashboardNav"><span class="ico">▦</span>数据看板<span class="arrow">›</span></button>
+      <button class="menu-item active" data-nav="home"><span class="ico">▤</span>语文PK<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="english"><span class="ico">▤</span>英语PK<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="history"><span class="ico">▤</span>战绩记录<span class="arrow">›</span></button>
+    </div>
+    <div class="menu-group">
+      <button class="menu-item parent" data-nav="bank" id="bankParent"><span class="ico">▤</span>题库管理<span class="arrow">›</span></button>
+      <div id="bankSub" class="sub-menu hidden">
+        <button class="menu-item sub" data-nav="sysBank"><span class="ico">▤</span>系统题库<span class="arrow">›</span></button>
+        <button class="menu-item sub" data-nav="teacherBank" id="teacherBankNav"><span class="ico">▤</span><span id="teacherBankLabel">教师题库</span><span class="arrow">›</span></button>
+      </div>
+      <button class="menu-item parent" data-nav="members" id="memberNav"><span class="ico">♙</span>注册账号<span class="arrow">›</span></button>
+      <div id="memberSub" class="sub-menu hidden">
+        <button class="menu-item sub" data-nav="sysMember"><span class="ico">▤</span>系统注册<span class="arrow">›</span></button>
+        <button class="menu-item sub" data-nav="selfMember"><span class="ico">▤</span>自主注册<span class="arrow">›</span></button>
+      </div>
+      <button class="menu-item parent" data-nav="dues" id="duesNav"><span class="ico">¥</span>会费管理<span class="arrow">›</span></button>
+      <div id="duesSub" class="sub-menu hidden">
+        <button class="menu-item sub" data-nav="duesData"><span class="ico">▤</span>会费数据<span class="arrow">›</span></button>
+        <button class="menu-item sub" data-nav="duesStats"><span class="ico">▤</span>会费统计<span class="arrow">›</span></button>
+      </div>
+    </div>
+  </nav>
+  <div class="side-themes" id="sideThemes">
+    <div class="side-themes-label">背景主题</div>
+    <button class="theme-dot-btn on" data-theme="matcha" title="抹茶绿"><i style="background:#cfe0c0"></i></button>
+    <button class="theme-dot-btn" data-theme="violet" title="罗兰紫"><i style="background:#d9c9ec"></i></button>
+    <button class="theme-dot-btn" data-theme="beige" title="米黄色"><i style="background:#efe3c4"></i></button>
+    <button class="theme-dot-btn" data-theme="tech" title="科技蓝"><i style="background:#17325c"></i></button>
+  </div>
+  <div class="side-foot">趣课PK系统<br>高中文言课堂互动工具</div>
+</aside>
+
+<div class="main-area">
+  <header class="page-head">
+    <div class="page-title" id="pageTitle">语文PK</div>
+    <div class="account-wrap">
+      <div id="accountVip" class="account-vip hidden"><span class="vip-badge" id="vipBadge"></span><span class="vip-renew" id="vipRenew">请联系管理员续费</span></div>
+      <div class="account-area">
+        <span class="status-dot" id="accountDot"></span>
+        <div class="account-avatar" id="accountAvatar">系</div>
+        <div class="account-meta"><b id="accountName">系统管理员</b><span id="accountRole">系统超级管理员</span></div>
+        <button class="logout-btn" id="logoutBtn" title="退出登录">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="content-area">
+<main class="app">
+
+  <!-- 注册账号 -->
+  <section id="members" class="hidden">
+    <div class="member-card">
+      <div class="member-head">
+        <div class="member-title"><h2 id="memberListTitle">系统注册账号</h2><span id="mCount"></span></div>
+        <div class="row-actions" id="memberHeadActions"><button class="btn" id="importMember">模板导入</button><button class="btn primary" id="addMember">+ 新增账号</button></div>
+      </div>
+      <div class="filters" id="memberFilters">
+        <input id="memberSearch" placeholder="搜索姓名 / 账号 / 学校 / 手机号">
+        <select id="memberSubjectFilter"><option value="">全部学科</option><option value="语文">语文</option><option value="英语">英语</option></select>
+      </div>
+      <div class="table-wrap">
+        <table class="member-table"><thead><tr><th class="col-idx">序号</th><th>姓名</th><th style="width:70px">学科</th><th>学校</th><th>手机号</th><th>账号</th><th>登录密码</th><th>会员开通天数</th><th>剩余天数</th><th>个人题库</th><th style="width:90px">PK次数</th><th class="col-act">操作</th></tr></thead><tbody id="mList"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 数据看板 -->
+  <section id="dashboard" class="hidden">
+    <div class="dash-hero tech-hero">
+      <div class="tech-hero-grid"></div>
+      <div class="tech-hero-glow"></div>
+      <div class="tech-hero-scan"></div>
+      <div class="tech-corner tl"></div><div class="tech-corner br"></div>
+      <div class="tech-hero-content">
+        <div class="tech-status"><span class="tech-pulse"></span><span>数据中枢 · 实时同步</span></div>
+        <h2 id="dashHello">您好，管理员</h2>
+        <p id="dashScope">当前展示全系统数据</p>
+      </div>
+      <div class="tech-hero-right">
+        <span class="badge" id="dashBadge">超级管理员</span>
+        <div class="tech-clock" id="techClock">--:--:--</div>
+        <div class="tech-clock-label">系统时间 / 本地</div>
+      </div>
+    </div>
+    <div class="stat-grid tech-stats dash-stats">
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">♙</span><span class="tech-stat-tag">账号</span></div><b id="dMemberCount">0</b><span>注册账号数</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">▤</span><span class="tech-stat-tag">题库</span></div><b id="dTotal">0</b><span>可用题目</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">⚡</span><span class="tech-stat-tag">对战</span></div><b id="dPlays">0</b><span>对战场次</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">◆</span><span class="tech-stat-tag">得分</span></div><b id="dScore">0</b><span>累计得分</span></div>
+      <div class="stat tech-stat stat-blue"><div class="tech-stat-top"><span class="tech-stat-ico">⚔</span><span class="tech-stat-tag" id="dBlueLabel">蓝队胜</span></div><b id="dBlueWin">0</b><span>胜场</span></div>
+      <div class="stat tech-stat stat-draw"><div class="tech-stat-top"><span class="tech-stat-ico">◈</span><span class="tech-stat-tag">平局</span></div><b id="dDraw">0</b><span>平局场次</span></div>
+      <div class="stat tech-stat stat-red"><div class="tech-stat-top"><span class="tech-stat-ico">⚔</span><span class="tech-stat-tag" id="dRedLabel">红队胜</span></div><b id="dRedWin">0</b><span>胜场</span></div>
+      <div class="stat tech-stat stat-rate"><div class="tech-stat-top"><span class="tech-stat-ico">◉</span><span class="tech-stat-tag">胜率</span></div><b id="dWinRate">0%</b><span id="dWinRateLabel">蓝队胜率</span></div>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card tech-card"><div class="tech-card-head"><h3><span class="tech-h3-bar"></span>题型分布</h3><span class="tech-card-tag">题型维度</span></div><div id="dTypeBars"></div></div>
+      <div class="dash-card tech-card"><div class="tech-card-head"><h3><span class="tech-h3-bar"></span>册次分布</h3><span class="tech-card-tag">教材维度</span></div><div id="dBookBars"></div></div>
+    </div>
+  </section>
+
+  <!-- 会费数据页（数据看板） -->
+  <section id="duesData" class="hidden">
+    <div class="dues-hero">
+      <div class="dues-hero-grid"></div>
+      <div class="dues-hero-content">
+        <div class="dues-status"><span class="dues-pulse"></span>会员数据总览</div>
+        <h2>会费数据</h2>
+        <p id="duesDataScope">全系统教师账号会员开通情况</p>
+      </div>
+    </div>
+    <div class="stat-grid tech-stats">
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">◆</span><span class="tech-stat-tag">累计</span></div><b id="duTotalDays">0</b><span>累计开通天数</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">✓</span><span class="tech-stat-tag">有效</span></div><b id="duActive">0</b><span>有效会员账号</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">⚠</span><span class="tech-stat-tag">临期</span></div><b id="duSoon">0</b><span>即将到期（≤10天）</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">✕</span><span class="tech-stat-tag">过期</span></div><b id="duExpired">0</b><span>已过期账号</span></div>
+    </div>
+    <div class="stat-grid tech-stats" style="margin-top:12px">
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">¥</span><span class="tech-stat-tag">收入</span></div><b id="duTotalAmount">0</b><span>累计缴费金额（元）</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">▤</span><span class="tech-stat-tag">笔数</span></div><b id="duPayCount">0</b><span>缴费记录笔数</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">◈</span><span class="tech-stat-tag">月均</span></div><b id="duMonthAmount">0</b><span>近30天缴费（元）</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">♙</span><span class="tech-stat-tag">账号</span></div><b id="duAccountCount">0</b><span>教师账号总数</span></div>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card tech-card"><h3><span class="tech-h3-bar"></span>会员状态分布</h3><div id="duesStatusBars"></div></div>
+      <div class="dash-card tech-card"><h3><span class="tech-h3-bar"></span>开通天数排行</h3><div id="duesRankBars"></div></div>
+    </div>
+  </section>
+
+  <!-- 会费统计页（充值缴纳管理） -->
+  <section id="duesStats" class="hidden">
+    <div class="dues-hero">
+      <div class="dues-hero-grid"></div>
+      <div class="dues-hero-content">
+        <div class="dues-status"><span class="dues-pulse"></span>充值缴纳管理</div>
+        <h2>会费统计</h2>
+        <p id="duesScope">管理教师账号的会员充值与缴费记录</p>
+      </div>
+    </div>
+    <div class="dash-card tech-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+        <h3 style="margin:0"><span class="tech-h3-bar"></span>账号会费管理</h3>
+        <button class="btn primary" id="openRecharge">+ 充值缴纳</button>
+      </div>
+      <div class="table-wrap" style="max-height:340px">
+        <table><thead><tr><th>账号</th><th>类型</th><th style="width:90px">当前天数</th><th style="width:90px">累计天数</th><th style="width:90px">剩余天数</th><th style="width:90px">累计缴费</th><th>状态</th></tr></thead><tbody id="duesTable"></tbody></table>
+      </div>
+    </div>
+    <div class="dash-card tech-card" style="margin-top:14px">
+      <h3><span class="tech-h3-bar"></span>缴费记录</h3>
+      <div class="table-wrap" style="max-height:280px">
+        <table><thead><tr><th style="width:160px">时间</th><th>账号</th><th style="width:90px">充值天数</th><th style="width:100px">金额（元）</th><th>备注</th><th style="width:80px">操作</th></tr></thead><tbody id="payRecordsTable"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 设置页 -->
+  <section id="setup">
+    <div class="subject-switch" id="subjectSwitch">
+      <button class="subject-btn on" data-subject="chinese">语文PK</button>
+      <button class="subject-btn" data-subject="english">英语PK</button>
+    </div>
+    <div class="setup-tabs" id="setupTabs">
+      <button class="setup-tab on" data-pane="bank">题库选择</button>
+      <button class="setup-tab" data-pane="type">题型专题</button>
+      <button class="setup-tab" data-pane="book" id="bookPaneTab">出题册次</button>
+      <button class="setup-tab" data-pane="match">比赛设置</button>
+      <button class="setup-tab" data-pane="plan">设置方案</button>
+      <button class="setup-tab start" id="startBtn" title="请先保存设置方案">开始对战</button>
+    </div>
+    <div id="pane-type" class="hidden">
+      <div class="setup-tabs sub" id="topicTabs">
+        <button class="setup-tab on" data-topic="wenyan">文言专题</button>
+        <button class="setup-tab" data-topic="shici">诗词专题</button>
+        <button class="setup-tab" data-topic="yuyong">语用专题</button>
+      </div>
+      <div id="topic-wenyan">
+        <div class="set-sec">
+          <h3>文言专题 <button class="chip-clear" type="button" data-clear-topic="wenyan" title="清除本专题已选题型">清除</button></h3>
+          <div class="chips" id="typeRow">
+            <button class="chip" data-value="实词注释">实词注释</button>
+            <button class="chip" data-value="虚词注释">虚词注释</button>
+            <button class="chip" data-value="古今异义">古今异义</button>
+            <button class="chip" data-value="词类活用">词类活用</button>
+            <button class="chip" data-value="通假字">通假字</button>
+            <button class="chip" data-value="特殊句式">特殊句式</button>
+            <button class="chip" data-value="文言翻译">文言翻译</button>
+          </div>
+        </div>
+      </div>
+      <div id="topic-shici" class="hidden">
+        <div class="set-sec">
+          <h3>诗词专题 <button class="chip-clear" type="button" data-clear-topic="shici" title="清除本专题已选题型">清除</button></h3>
+          <div class="chips">
+            <button class="chip" data-value="诗句默写">诗句默写</button>
+          </div>
+        </div>
+      </div>
+      <div id="topic-yuyong" class="hidden">
+        <div class="set-sec">
+          <h3>语用专题 <button class="chip-clear" type="button" data-clear-topic="yuyong" title="清除本专题已选题型">清除</button></h3>
+          <div class="chips">
+            <button class="chip" data-value="字音字形">字音字形</button>
+            <button class="chip" data-value="成语注释">成语注释</button>
+            <button class="chip" data-value="语病修改">语病修改</button>
+          </div>
+        </div>
+      </div>
+      <div id="topic-english" class="hidden">
+        <div class="set-sec">
+          <h3>英语专题 <button class="chip-clear" type="button" data-clear-topic="english" title="清除本专题已选题型">清除</button></h3>
+          <div class="chips">
+            <button class="chip on" data-value="单词英译中">单词英译中</button>
+          </div>
+          <p class="field-hint" style="margin-top:8px">英语PK采用「显示英文单词、选择正确中文释义」的抢答玩法，答对得分、速度快者优先。</p>
+        </div>
+      </div>
+    </div>
+    <div id="pane-bank">
+      <div class="set-sec">
+        <h3>题库选择</h3>
+        <div class="chips" id="bankScopeRow">
+          <button class="chip on" data-scope="sys">系统题库</button>
+          <button class="chip" data-scope="teacher">教师题库</button>
+        </div>
+      </div>
+    </div>
+    <div id="pane-book" class="hidden">
+      <div id="book-cn">
+        <div class="set-sec">
+          <h3>出题册次 <button class="chip-clear" type="button" data-clear="books" title="清除已选册次">清除</button></h3>
+          <div class="chips" id="bookRow">
+            <button class="chip all" data-value="全五册">全五册</button>
+            <button class="chip on" data-value="必修上">必修上</button>
+            <button class="chip" data-value="必修下">必修下</button>
+            <button class="chip" data-value="选必上">选必上</button>
+            <button class="chip" data-value="选必中">选必中</button>
+            <button class="chip" data-value="选必下">选必下</button>
+          </div>
+        </div>
+        <div class="set-sec">
+          <h3>课文选择 <button class="chip-clear" type="button" data-clear="lessons" title="清除已选课文">清除</button></h3>
+          <div class="chips" id="lessonRow"></div>
+        </div>
+      </div>
+      <div id="book-en" class="hidden">
+        <div class="set-sec">
+          <h3>出题年级 <button class="chip-clear" type="button" data-clear="books" title="清除已选年级">清除</button></h3>
+          <div class="chips" id="enGradeRow">
+            <button class="chip all" data-value="全年级">全年级</button>
+            <button class="chip on" data-value="三年级">三年级</button>
+            <button class="chip" data-value="四年级">四年级</button>
+            <button class="chip" data-value="五年级">五年级</button>
+            <button class="chip" data-value="六年级">六年级</button>
+            <button class="chip" data-value="初一">初一</button>
+            <button class="chip" data-value="初二">初二</button>
+            <button class="chip" data-value="初三">初三</button>
+            <button class="chip" data-value="高一">高一</button>
+            <button class="chip" data-value="高二">高二</button>
+            <button class="chip" data-value="高三">高三</button>
+          </div>
+        </div>
+        <div class="set-sec">
+          <h3>单元选择 <button class="chip-clear" type="button" data-clear="lessons" title="清除已选单元">清除</button></h3>
+          <div class="chips" id="enUnitRow"></div>
+        </div>
+      </div>
+    </div>
+    <div id="pane-match" class="hidden">
+      <div class="set-sec tech-config">
+
+        <div class="cfg-top-grid">
+          <div class="cfg-section">
+            <h4 class="cfg-section-title"><span class="cs-ico">⚔</span>阵营名称</h4>
+            <div class="config-grid">
+              <div class="field"><label>蓝队名称</label><input id="cfgBlue" placeholder="请输入蓝队名称" disabled></div>
+              <div class="field"><label>红队名称</label><input id="cfgRed" placeholder="请输入红队名称" disabled></div>
+            </div>
+          </div>
+
+          <div class="cfg-section">
+            <h4 class="cfg-section-title"><span class="cs-ico">⏱</span>时间与题量</h4>
+            <div class="config-grid">
+              <div class="field"><label>每题倒计时（秒）</label><input id="cfgSec" type="number" min="3" max="60" placeholder="3 - 60" disabled></div>
+              <div class="field"><label>出题题量</label><input id="cfgCount" type="number" min="1" placeholder="手动填写题量" disabled><span class="field-hint" id="cfgCountHint"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cfg-section">
+          <h4 class="cfg-section-title"><span class="cs-ico">▦</span>答题模式</h4>
+          <div class="mode-choices" id="cfgModeChoices">
+            <label class="mode-choice"><input type="radio" name="cfgMode" value="grab" checked disabled><span class="mc-body"><b>队伍抢答</b><small>先答对者得分并进入下一题；答错后另一队仍可作答</small></span></label>
+            <label class="mode-choice"><input type="radio" name="cfgMode" value="each" disabled><span class="mc-body"><b>各自答题</b><small>两队均作答后进入下一题；先答方等待对方 3 秒</small></span></label>
+          </div>
+        </div>
+
+        <div class="form-actions"><button class="btn primary" id="saveCfg">编 辑</button><span class="cfg-edit-tip" id="cfgEditTip">只读保护中，点击编辑可修改</span></div>
+        <div class="note" id="cfgNote">设置保存在本机浏览器中，仅影响本设备。阵营名称会同步到对战页与结算页。</div>
+      </div>
+    </div>
+    <div id="pane-plan" class="hidden">
+      <div class="set-sec">
+        <h3>设置方案检查</h3>
+        <div class="plan-list" id="planList"></div>
+        <div class="plan-status" id="planStatus"></div>
+        <div class="form-actions">
+          <button class="btn primary" id="savePlan">保存设置方案</button>
+          <span class="cfg-edit-tip" id="planEditTip">逐项确认后保存，保存后锁定保护</span>
+        </div>
+        <div class="note">以上六项均需确认符合你的比赛要求，方可保存方案并开始对战。计时与题量在「比赛设置」中手动填写，题量不超过所选题库、题型、册次、课文后的可选题目数。保存后如需修改，点击「编辑方案」解锁。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 对战页 -->
+  <section id="battle" class="hidden">
+    <div class="topbar">
+      <div class="brand">课堂对战</div>
+      <div class="counter">第 <b id="curNo">1</b> 题 / 共 <b id="totalNo">20</b> 题</div>
+      <div class="top-actions">
+        <button class="ghost" id="soundBtn">🔊 音效</button>
+        <button class="ghost" id="fullBtn">⛶ 全屏</button>
+      </div>
+    </div>
+    <div class="scorebar">
+      <div class="team-score blue"><span class="tname" id="bName">蓝队</span><span class="tscore" id="blueScore">0</span><div class="bar"><i id="blueBar"></i></div></div>
+      <div class="vs">VS</div>
+      <div class="team-score red"><div class="bar"><i id="redBar"></i></div><span class="tscore" id="redScore">0</span><span class="tname" id="rName">红队</span></div>
+    </div>
+    <div class="qpanel">
+      <div class="timer">
+        <svg viewBox="0 0 60 60"><circle class="track" cx="30" cy="30" r="26"></circle><circle class="prog" id="timerRing" cx="30" cy="30" r="26"></circle></svg>
+        <div class="timer-num"><b id="secNum">5</b><small>秒</small></div>
+      </div>
+      <div class="qbody">
+        <div class="tags">
+          <span class="tag no" id="tagNo">第 1 题</span>
+          <span class="tag mode" id="modeTag">🔥 队伍抢答</span>
+          <span class="tag" id="tagSrc"></span>
+        </div>
+        <div class="qtext" id="qtext"></div>
+        <div class="qfeedback" id="qfeedback"></div>
+      </div>
+    </div>
+    <div class="zones">
+      <div class="zone blue">
+        <div class="zone-head"><span class="zone-name"><i class="dot"></i><span id="bzName">蓝队</span> · <span id="bzZoneLabel">抢答区</span></span><span class="state-pill" id="blueState">等待抢答</span></div>
+        <div class="opts" id="blueOpts"></div>
+      </div>
+      <div class="zone red">
+        <div class="zone-head"><span class="zone-name"><i class="dot"></i><span id="rzName">红队</span> · <span id="rzZoneLabel">抢答区</span></span><span class="state-pill" id="redState">等待抢答</span></div>
+        <div class="opts" id="redOpts"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="ctrl" id="pauseBtn">⏸ 暂停</button>
+      <button class="ctrl" id="nextBtn">⏭ 下一题</button>
+      <button class="ctrl" id="restartBtn">↻ 重新开始</button>
+      <button class="ctrl danger" id="finishBtn">🎲 结束并复盘</button>
+    </div>
+  </section>
+
+  <!-- 结算页 -->
+  <section id="result" class="hidden">
+    <div class="result-title" id="resultTitle">本轮复盘</div>
+    <div class="result-sub" id="resultSub"></div>
+    <div class="scorebar">
+      <div class="team-score blue"><span class="tname" id="rbName">蓝队</span><span class="tscore" id="rBlue">0</span><div class="bar"><i id="rBlueBar"></i></div></div>
+      <div class="vs">VS</div>
+      <div class="team-score red"><div class="bar"><i id="rRedBar"></i></div><span class="tscore" id="rRed">0</span><span class="tname" id="rrName">红队</span></div>
+    </div>
+    <div class="result-actions">
+      <button class="chip on" id="againBtn">再战一局</button>
+      <button class="chip" id="resultBack">返回首页</button>
+    </div>
+  </section>
+
+  <!-- 管理后台 -->
+  <section id="admin" class="hidden">
+    <div id="tab-bank">
+      <div class="bank-hero">
+        <div class="bank-hero-main">
+          <div class="bank-hero-icon">▤</div>
+          <div><h2 id="bankTitle">系统题库</h2><p id="bankSubtitle">系统共享题目，供所有账号出题使用</p></div>
+        </div>
+        <div class="bank-actions" id="bankActions"><button class="btn" id="importQ">批量导入</button><button class="btn primary" id="addQ">+ 新增题目</button></div>
+      </div>
+      <div class="bank-stats" id="bankStats"></div>
+      <form id="qForm" class="form-card tech-form hidden">
+        <div class="tech-form-head"><span class="tech-h3-bar"></span><h3 id="formTitle">新增题目</h3><span class="tech-form-tag">QUESTION EDITOR</span></div>
+        <div class="grid4">
+          <div class="field"><label>题型</label><select id="fType"></select></div>
+          <div class="field"><label>册次</label><select id="fBook"></select></div>
+          <div class="field"><label>出处</label><input id="fSrc" placeholder="如：《鸿门宴》" required></div>
+          <div class="field"><label>正确答案</label><select id="fAns"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>题干（可用 &lt;u&gt; 表示填空，&lt;span class="em"&gt; 表示加点词）</label>
+          <textarea id="fQ" required></textarea>
+          <div class="q-example">
+            <div class="qe-title">填写示例</div>
+            <div class="qe-code">周末登山时天空乌云滚滚、山间水汽弥漫，小张想起李白《梦游天姥吟留别》中的诗句"<u>______，______</u>"。</div>
+            <div class="qe-note">对应写法：...诗句"&lt;u&gt;______，______&lt;/u&gt;"。加点词示例：&lt;span class="em"&gt;加点词&lt;/span&gt;</div>
+          </div>
+        </div>
+        <div class="grid4" style="margin-top:12px">
+          <div class="field"><label>选项 A</label><input id="fA" required></div>
+          <div class="field"><label>选项 B</label><input id="fB" required></div>
+          <div class="field"><label>选项 C</label><input id="fC" required></div>
+          <div class="field"><label>选项 D</label><input id="fD" required></div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>解析</label><input id="fNote" placeholder="答后显示的解析"></div>
+        <div class="form-actions"><button class="btn primary" type="submit">保存题目</button><button class="btn" type="button" id="cancelForm">取消</button></div>
+      </form>
+      <div class="filters">
+        <input id="qSearch" placeholder="搜索题干 / 出处 / 选项 / 解析">
+        <select id="filterType"><option value="">全部题型</option></select>
+        <select id="filterBook"><option value="">全部册次</option></select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="qHead"><th style="width:90px">题型</th><th style="width:74px">册次</th><th>题干</th><th style="width:160px">出处</th><th id="qOwnerTh" class="hidden" style="width:100px">所属教师</th><th style="width:190px">操作</th></tr></thead>
+          <tbody id="qList"></tbody>
+        </table>
+      </div>
+      <div class="list-foot" id="qCount"></div>
+    </div>
+
+    <div id="tab-history" class="hidden">
+      <div class="adm-head">
+        <h2>战绩记录</h2>
+        <div class="adm-actions"><button class="btn danger" id="clearHistory">清空记录</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:190px">时间</th><th style="width:200px">PK账号</th><th style="width:140px">结果</th><th style="width:120px">比分</th><th style="width:110px">题数</th></tr></thead>
+          <tbody id="hList"></tbody>
+        </table>
+      </div>
+      <div class="list-foot" id="hCount"></div>
+    </div>
+
+  </section>
+
+</main>
+  </div>
+  <footer class="site-footer">数据保存在本机浏览器　|　趣课PK系统</footer>
+</div>
+</div>
+<div id="memberMask" class="modal-mask hidden">
+  <form id="memberForm" class="modal-box">
+    <h2 id="memberFormTitle">新增账号</h2>
+    <p class="modal-desc">账号由超级管理员统一添加，信息将保存在本机浏览器中。</p>
+    <div class="grid4">
+      <div class="field"><label>姓名</label><input id="mName" placeholder="必填" required></div>
+      <div class="field"><label>学科</label><select id="mSubject"><option value="语文">语文</option><option value="英语">英语</option></select></div>
+      <div class="field"><label>学校</label><input id="mSchool" placeholder="选填"></div>
+      <div class="field"><label>手机号</label><input id="mPhone" placeholder="选填"></div>
+      <div class="field"><label>账号</label><input id="mAccount" placeholder="必填" required></div>
+      <div class="field"><label>密码</label><input id="mPass" type="password" placeholder="必填" required></div>
+      <div class="field"><label>开通会员（天）</label><input id="mVipDays" type="number" min="1" placeholder="选填，开通天数"></div>
+      <div class="field" id="mVipTotalWrap" style="display:none"><label>累计开通会员天数</label><input id="mVipTotal" type="text" readonly style="color:var(--gold);font-weight:600"></div>
+    </div>
+    <div class="modal-foot" style="margin-top:18px">
+      <button class="btn" type="button" id="mCancel">取消</button>
+      <button class="btn primary" type="submit" id="mSubmit">注册</button>
+    </div>
+  </form>
+</div>
+<div id="adminPwdMask" class="modal-mask hidden">
+  <form id="adminPwdForm" class="modal-box">
+    <h2>修改超级管理员密码</h2>
+    <p class="modal-desc">修改后请使用新密码登录。</p>
+    <div class="field"><label>原密码</label><input id="apOld" type="password" placeholder="输入当前密码" required></div>
+    <div class="field"><label>新密码</label><input id="apNew" type="password" placeholder="至少 4 位" required minlength="4"></div>
+    <div class="field"><label>确认新密码</label><input id="apNew2" type="password" placeholder="再次输入新密码" required></div>
+    <div class="modal-foot" style="margin-top:18px">
+      <button class="btn" type="button" id="apCancel">取消</button>
+      <button class="btn primary" type="submit">确认修改</button>
+    </div>
+  </form>
+</div>
+<div id="memberImportMask" class="modal-mask hidden">
+  <div class="modal-box">
+    <h2>模板导入账号</h2>
+    <p class="modal-desc">列顺序：姓名、学校、手机号、账号、密码、会员天数。会员天数选填，留空为未开通。支持 Excel（.xls）、CSV / TXT 或从 Excel 复制粘贴。已存在的账号会自动跳过。</p>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="memberTplBtn">下载 Excel 模板</button>
+      <button class="btn" type="button" id="memberPickFileBtn">选择文件</button>
+      <button class="btn" type="button" id="memberClearPasteBtn">清空</button>
+      <input type="file" id="memberImportFile" accept=".xls,.xlsx,.csv,.txt" class="hidden">
+    </div>
+    <div class="field"><label>粘贴内容</label><textarea id="memberImportPaste" class="paste-area" placeholder="姓名,学校,手机号,账号,密码,会员天数"></textarea></div>
+    <div class="import-status" id="memberImportStatus">尚未识别到内容。</div>
+    <div class="modal-foot"><button class="btn" type="button" id="memberImportCancel">取消</button><button class="btn primary" type="button" id="memberImportStart">开始导入</button></div>
+  </div>
+</div>
+<div id="importMask" class="modal-mask hidden">
+  <div class="modal-box">
+    <h2>批量导入题目</h2>
+    <p class="modal-desc">列顺序：题型、册次、出处、题干、选项A、选项B、选项C、选项D、答案、备注。答案为 A/B/C/D，支持 Excel（.xls）、CSV / TXT 或从 Excel 复制粘贴。</p>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="tplBtn">下载 Excel 模板</button>
+      <button class="btn" type="button" id="pickFileBtn">选择文件</button>
+      <button class="btn" type="button" id="clearPasteBtn">清空</button>
+      <input type="file" id="importFile" accept=".xls,.xlsx,.csv,.txt" class="hidden">
+    </div>
+    <div class="import-mode">
+      <b>导入方式</b>
+      <label><input type="radio" name="importMode" value="append" checked> 追加导入：保留原题库，加入新题目</label>
+      <label><input type="radio" name="importMode" value="overwrite"> 覆盖导入：清空原有题库，仅保留新题目</label>
+    </div>
+    <div class="field"><label>粘贴内容</label><textarea id="importPaste" class="paste-area" placeholder="题型,册次,出处,题干,选项A,选项B,选项C,选项D,答案,备注"></textarea></div>
+    <div class="import-status" id="importStatus">尚未识别到内容。</div>
+    <div class="modal-foot"><button class="btn" type="button" id="importCancel">取消</button><button class="btn primary" type="button" id="importStart">开始导入</button></div>
+  </div>
+</div>
+<div id="loginMask" class="login-mask hidden">
+  <div class="login-brand">
+    <div class="lb-grid"></div>
+    <div class="lb-dots"></div>
+    <div class="lb-scan"></div>
+    <div class="brand-top">
+      <div class="logo">趣</div>
+      <div><b>趣课PK系统</b><small>趣学善练，一课一决胜</small></div>
+      <div class="lb-badge">AI 赋能课堂</div>
+    </div>
+
+    <div class="lb-art">
+      <svg class="lb-graph" viewBox="0 0 330 330" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="lbCore" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#eafaf5"/>
+            <stop offset="55%" stop-color="#8fdccb"/>
+            <stop offset="100%" stop-color="#2f8c7e"/>
+          </radialGradient>
+          <linearGradient id="lbLine" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="rgba(120,220,210,.65)"/>
+            <stop offset="100%" stop-color="rgba(232,200,122,.5)"/>
+          </linearGradient>
+          <filter id="lbGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- 双层旋转环 -->
+        <g class="lb-ring-a">
+          <circle cx="165" cy="165" r="148" fill="none" stroke="rgba(120,220,210,.22)" stroke-width="1" stroke-dasharray="3 9"/>
+          <circle cx="165" cy="165" r="148" fill="none" stroke="rgba(232,200,122,.3)" stroke-width="1.5" stroke-dasharray="40 300" stroke-linecap="round"/>
+        </g>
+        <g class="lb-ring-b">
+          <circle cx="165" cy="165" r="118" fill="none" stroke="rgba(120,220,210,.16)" stroke-width="1" stroke-dasharray="1 7"/>
+          <circle cx="165" cy="165" r="118" fill="none" stroke="rgba(160,235,220,.35)" stroke-width="1.5" stroke-dasharray="26 260" stroke-linecap="round"/>
+        </g>
+        <!-- 内装饰环 -->
+        <circle cx="165" cy="165" r="88" fill="none" stroke="rgba(120,220,210,.14)" stroke-width="1"/>
+
+        <!-- 六艺节点连线（中心 → 六节点） -->
+        <g stroke="url(#lbLine)" stroke-width="1.2" opacity=".7">
+          <line x1="165" y1="165" x2="165" y2="47"/>
+          <line x1="165" y1="165" x2="267" y2="106"/>
+          <line x1="165" y1="165" x2="267" y2="224"/>
+          <line x1="165" y1="165" x2="165" y2="283"/>
+          <line x1="165" y1="165" x2="63" y2="224"/>
+          <line x1="165" y1="165" x2="63" y2="106"/>
+        </g>
+        <!-- 六艺环形连线 -->
+        <polygon points="165,47 267,106 267,224 165,283 63,224 63,106" fill="none" stroke="rgba(120,220,210,.18)" stroke-width="1"/>
+
+        <!-- 数据粒子沿连线流动 -->
+        <g fill="#bff3e8" filter="url(#lbGlow)">
+          <circle r="2.6"><animateMotion dur="2.6s" repeatCount="indefinite" path="M165,165 L165,47"/></circle>
+          <circle r="2.2"><animateMotion dur="3.1s" repeatCount="indefinite" path="M165,165 L267,106"/></circle>
+          <circle r="2.6"><animateMotion dur="2.4s" repeatCount="indefinite" path="M165,165 L267,224"/></circle>
+          <circle r="2.2"><animateMotion dur="3.4s" repeatCount="indefinite" path="M165,165 L165,283"/></circle>
+          <circle r="2.6"><animateMotion dur="2.8s" repeatCount="indefinite" path="M165,165 L63,224"/></circle>
+          <circle r="2.2"><animateMotion dur="3.0s" repeatCount="indefinite" path="M165,165 L63,106"/></circle>
+        </g>
+
+        <!-- 六艺节点 -->
+        <g class="lb-node" text-anchor="middle" font-family="KaiTi,STKaiti,serif" font-size="16" font-weight="700" fill="#eafaf5">
+          <g transform="translate(165,47)"><circle r="17" fill="rgba(9,40,42,.92)" stroke="rgba(120,220,210,.7)" stroke-width="1.4"/><text y="6">礼</text></g>
+          <g transform="translate(267,106)"><circle r="17" fill="rgba(9,40,42,.92)" stroke="rgba(232,200,122,.6)" stroke-width="1.4"/><text y="6" fill="#f0dcab">乐</text></g>
+          <g transform="translate(267,224)"><circle r="17" fill="rgba(9,40,42,.92)" stroke="rgba(120,220,210,.7)" stroke-width="1.4"/><text y="6">射</text></g>
+          <g transform="translate(165,283)"><circle r="17" fill="rgba(9,40,42,.92)" stroke="rgba(232,200,122,.6)" stroke-width="1.4"/><text y="6" fill="#f0dcab">御</text></g>
+          <g transform="translate(63,224)"><circle r="17" fill="rgba(9,40,42,.92)" stroke="rgba(120,220,210,.7)" stroke-width="1.4"/><text y="6">书</text></g>
+          <g transform="translate(63,106)"><circle r="17" fill="rgba(9,40,42,.92)" stroke="rgba(232,200,122,.6)" stroke-width="1.4"/><text y="6" fill="#f0dcab">数</text></g>
+        </g>
+
+        <!-- 中心核心「趣」 -->
+        <g class="lb-core" filter="url(#lbGlow)">
+          <circle cx="165" cy="165" r="56" fill="none" stroke="rgba(120,220,210,.35)" stroke-width="1" stroke-dasharray="2 6"/>
+          <circle cx="165" cy="165" r="46" fill="url(#lbCore)" opacity=".92"/>
+          <text x="165" y="176" text-anchor="middle" font-family="KaiTi,STKaiti,serif" font-size="40" font-weight="700" fill="#07231f">趣</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="lb-hero">
+      <div class="lb-verse">以文会友 · 以赛促学</div>
+      <h1 class="lb-title"><span>趣课在兹</span><span class="lb-title-sub">问学有门</span></h1>
+      <div class="lb-vs"><span class="lb-vs-line"></span><span class="lb-vs-core">VS</span><span class="lb-vs-line right"></span></div>
+      <p class="lb-desc">让每一次抢答都有回响</p>
+      <small class="lb-footer">趣课PK系统 · 高中文言课堂互动工具</small>
+    </div>
+  </div>
+  <div class="login-side">
+    <form id="loginForm" class="login-card">
+      <h2>登录趣课PK系统</h2>
+      <p>请使用管理员账号登录</p>
+      <div class="field"><label>账号 / 手机号</label><input id="loginUser" autocomplete="username" placeholder="请输入账号或手机号" required></div>
+      <div class="field"><label>密码</label>
+        <div class="pwd-wrap">
+          <input id="loginPass" type="password" autocomplete="current-password" placeholder="请输入密码" required>
+          <button class="pwd-toggle" type="button" id="togglePass" aria-label="显示密码">显示</button>
+        </div>
+      </div>
+      <button class="btn primary" type="submit">登 录</button>
+      <div class="login-err" id="loginErr"></div>
+      <div class="login-self"><button type="button" id="openSelfRegister">没有账号？自主注册 →</button></div>
+      <div class="login-foot">账号由超级管理员统一管理，忘记密码请联系系统管理员</div>
+    </form>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<div id="selfRegMask" class="modal-mask hidden">
+  <form id="selfRegForm" class="modal-box">
+    <h2>自主注册</h2>
+    <p class="modal-desc">注册后为未实名账号，赠送 3 天试用会员，需联系系统管理员实名认证并开通会员后方可长期使用。</p>
+    <div class="field"><label>手机号</label><input id="srPhone" type="tel" placeholder="手机号即登录账号" required pattern="1[3-9]\d{9}" title="请输入11位手机号"></div>
+    <p class="modal-desc" style="margin-top:8px">登录密码统一为 123456，手机号即登录账号。</p>
+    <div class="modal-foot" style="margin-top:18px">
+      <button class="btn" type="button" id="srCancel">返回登录</button>
+      <button class="btn primary" type="submit">注册</button>
+    </div>
+  </form>
+</div>
+<div id="rechargeMask" class="modal-mask hidden">
+  <form id="rechargeForm" class="modal-box">
+    <h2>充值缴纳</h2>
+    <p class="modal-desc">为教师账号充值会员天数并记录缴纳金额。充值后累计天数与到期日自动更新。</p>
+    <div class="field"><label>选择账号</label><select id="rcAccount" required></select></div>
+    <div class="field"><label>充值天数</label><input id="rcDays" type="number" min="1" placeholder="请输入充值天数" required></div>
+    <div class="field"><label>缴纳金额（元）</label><input id="rcAmount" type="number" min="0" step="0.01" placeholder="请输入金额，可填 0" required></div>
+    <div class="field"><label>备注（选填）</label><input id="rcNote" placeholder="如：2026年度会员费"></div>
+    <div class="modal-foot" style="margin-top:18px">
+      <button class="btn" type="button" id="rcCancel">取消</button>
+      <button class="btn primary" type="submit">确认充值</button>
+    </div>
+  </form>
+</div>
+<div id="blockMask" class="block-mask hidden">
+  <div class="block-card">
+    <div class="block-ico">!</div>
+    <h2 id="blockTitle">账号暂不可用</h2>
+    <div class="block-reason" id="blockReason">会员已过期</div>
+    <p id="blockDesc">您的账号当前无法使用系统功能，请联系系统管理员开通会员后重试。</p>
+    <button class="btn" id="blockLogout">退出登录</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+const DEFAULT_BANK = [
+  {q:'周末登山时天空乌云滚滚、山间水汽弥漫，小张想起李白《梦游天姥吟留别》中的诗句"<u>______，______</u>"。',o:['云青青兮欲雨，水澹澹兮生烟','半壁见海日，空中闻天鸡','湖月照我影，送我至剡溪','天姥连天向天横，势拔五岳掩赤城'],a:0,src:'《梦游天姥吟留别》',t:'诗句默写',b:'选必下',n:'"云青青兮欲雨，水澹澹兮生烟"写乌云密布、水汽弥漫之景。'},
+  {q:'《劝学》中以雕刻为喻，说明学习贵在坚持的句子是"<u>______，______</u>"。',o:['锲而不舍，金石可镂','锲而舍之，朽木不折','不积跬步，无以至千里','青，取之于蓝，而青于蓝'],a:0,src:'《劝学》',t:'诗句默写',b:'必修上',n:'"锲而不舍，金石可镂"强调坚持不懈。'},
+  {q:'《师说》中阐明从师不必计较地位与年龄的句子是"<u>______，______</u>"。',o:['吾从而师之','是故无贵无贱，无长无少','位卑则足羞，官盛则近谀','师者，所以传道受业解惑也'],a:1,src:'《师说》',t:'诗句默写',b:'必修上',n:'"是故无贵无贱，无长无少，道之所存，师之所存也"。'},
+  {q:'《赤壁赋》中写江上清风与山间明月取之不尽的一句是"<u>______，______</u>"。',o:['哀吾生之须臾，羡长江之无穷','惟江上之清风，与山间之明月','逝者如斯，而未尝往也','寄蜉蝣于天地，渺沧海之一粟'],a:1,src:'《赤壁赋》',t:'诗句默写',b:'必修上',n:'"惟江上之清风，与山间之明月"取之无禁、用之不竭。'},
+  {q:'《登高》中道出诗人羁旅之愁与身世之悲的千古名句是"<u>______，______</u>"。',o:['无边落木萧萧下，不尽长江滚滚来','万里悲秋常作客，百年多病独登台','风急天高猿啸哀，渚清沙白鸟飞回','艰难苦恨繁霜鬓，潦倒新停浊酒杯'],a:1,src:'《登高》',t:'诗句默写',b:'必修上',n:'"万里悲秋常作客，百年多病独登台"写羁旅与身世之悲。'},
+  {q:'《蜀道难》中描写山势高险、行人屏息的句子是"<u>______，______</u>"。',o:['扪参历井仰胁息，以手抚膺坐长叹','连峰去天不盈尺，枯松倒挂倚绝壁','飞湍瀑流争喧豗，砯崖转石万壑雷','蜀道之难，难于上青天'],a:0,src:'《蜀道难》',t:'诗句默写',b:'选必下',n:'"扪参历井仰胁息，以手抚膺坐长叹"极写蜀道高险。'},
+  {q:'沛公<span class="em">军</span>霸上。句中加点词的意思是：',o:['驻军','军队','军营','统率'],a:0,src:'《鸿门宴》',t:'实词注释',b:'必修下',n:'名词作动词，驻扎。'},
+  {q:'假舟楫者，非能<span class="em">水</span>也。句中加点词的意思是：',o:['游泳','水波','河水','用水'],a:0,src:'《劝学》',t:'实词注释',b:'必修上',n:'名词作动词，游泳。'},
+  {q:'<span class="em">原</span>庄宗之所以得天下。句中加点词的意思是：',o:['推究','原来','草原','最初'],a:0,src:'《五代史伶官传序》',t:'实词注释',b:'选必中',n:'"原"作动词，推究、探究。'},
+  {q:'知人者智，自知者<span class="em">明</span>。句中加点词的意思是：',o:['明智','明亮','明白','光明'],a:0,src:'《老子》四章',t:'实词注释',b:'选必上',n:'"明"意为圣明、明智。'},
+  {q:'企者不立，<span class="em">跨</span>者不行。句中加点词的意思是：',o:['跨大步','跨越','骑马','越过'],a:0,src:'《老子》四章',t:'实词注释',b:'选必上',n:'"跨"意为跨大步，急于求成反而走不远。'},
+  {q:'<span class="em">行</span>李之往来，共其乏困。句中加点词的意思是：',o:['外交使者','出行包裹','行李箱','旅客'],a:0,src:'《烛之武退秦师》',t:'古今异义',b:'必修下',n:'古义指外交使者，今义指出行所带物品。'},
+  {q:'备他盗之出入与<span class="em">非常</span>也。句中加点词的意思是：',o:['意外的变故','很、十分','特别','非同寻常'],a:0,src:'《鸿门宴》',t:'古今异义',b:'必修下',n:'古义指意外变故，今义为副词"很"。'},
+  {q:'<span class="em">山东</span>豪俊遂并起而亡秦族矣。句中加点词的意思是：',o:['崤山以东','山东省','山的东面','东方'],a:0,src:'《过秦论》',t:'古今异义',b:'选必中',n:'古义指崤山以东，今义为行政区名。'},
+  {q:'若舍郑以为<span class="em">东道主</span>。句中加点词的意思是：',o:['东方道路上招待过客的主人','主人','请客的人','东方的主人'],a:0,src:'《烛之武退秦师》',t:'古今异义',b:'必修下',n:'古义为东方道路上接待过客的主人。'},
+  {q:'距关，毋<span class="em">内</span>诸侯。句中加点词是通假字，本字及意义是：',o:['通"纳"，接纳','内部','内心','纳闷'],a:0,src:'《鸿门宴》',t:'通假字',b:'必修下',n:'"内"通"纳"，接纳。'},
+  {q:'张良出，<span class="em">要</span>项伯。句中加点词是通假字，本字及意义是：',o:['通"邀"，邀请','要求','重要','抓住'],a:0,src:'《鸿门宴》',t:'通假字',b:'必修下',n:'"要"通"邀"，邀请。'},
+  {q:'君子<span class="em">生</span>非异也。句中加点词是通假字，本字及意义是：',o:['通"性"，资质','生命','出生','生长'],a:0,src:'《劝学》',t:'通假字',b:'必修上',n:'"生"通"性"，资质、禀赋。'},
+  {q:'鼓瑟<span class="em">希</span>，铿尔。句中加点词是通假字，本字及意义是：',o:['通"稀"，稀疏','希望','稀少','希冀'],a:0,src:'《侍坐》',t:'通假字',b:'选必下',n:'"希"通"稀"，稀疏。'},
+  {q:'吾从而<span class="em">师</span>之。句中加点词的活用类型是：',o:['意动用法，以……为师','名词作状语','使动用法','一般动词'],a:0,src:'《师说》',t:'词类活用',b:'必修上',n:'意动用法，以……为师。'},
+  {q:'项伯杀人，臣<span class="em">活</span>之。句中加点词的活用类型是：',o:['使动用法，使……活','意动用法','名词作状语','一般动词'],a:0,src:'《鸿门宴》',t:'词类活用',b:'必修下',n:'使动用法，使……活、救活。'},
+  {q:'君子博学而<span class="em">日</span>参省乎己。句中加点词的活用类型是：',o:['名词作状语，每天','名词作动词','意动用法','使动用法'],a:0,src:'《劝学》',t:'词类活用',b:'必修上',n:'名词作状语，每天。'},
+  {q:'句读之不知，惑之不解。该句的句式特点是：',o:['宾语前置','状语后置','定语后置','判断句'],a:0,src:'《师说》',t:'特殊句式',b:'必修上',n:'"之"为提宾标志，即"不知句读，不解惑"。'},
+  {q:'青，取之于蓝，而青于蓝。该句的句式特点是：',o:['状语后置','宾语前置','定语后置','被动句'],a:0,src:'《劝学》',t:'特殊句式',b:'必修上',n:'"于蓝"为后置状语。'},
+  {q:'身死人手，为天下笑者，何也。该句的句式特点是：',o:['被动句','判断句','宾语前置','状语后置'],a:0,src:'《过秦论》',t:'特殊句式',b:'选必中',n:'"为"表被动。'},
+
+  {q:'<span class="em">臣之壮也</span>，犹不如人。句中加点"之"的用法是：',o:['用在主谓之间，取消句子独立性','结构助词"的"','代词，代指他','动词，到……去'],a:0,src:'《烛之武退秦师》',t:'虚词注释',b:'必修下',n:'"之"用在主谓之间，取消句子独立性。'},
+  {q:'何厌<span class="em">之</span>有？句中加点"之"的用法是：',o:['宾语前置的标志','结构助词"的"','代词，代指他','动词，到'],a:0,src:'《烛之武退秦师》',t:'虚词注释',b:'必修下',n:'"之"为提宾标志，"何厌之有"即"有何厌"。'},
+  {q:'<span class="em">以</span>其无礼于晋。句中加点"以"的用法是：',o:['因为','用','凭借','来'],a:0,src:'《烛之武退秦师》',t:'虚词注释',b:'必修下',n:'"以"表示原因，因为。'},
+  {q:'青，取之<span class="em">于</span>蓝。句中加点"于"的用法是：',o:['从','在','对','比'],a:0,src:'《劝学》',t:'虚词注释',b:'必修上',n:'"于"表示处所，从。'},
+  {q:'<span class="em">其</span>皆出于此乎？句中加点"其"的用法是：',o:['表推测语气，大概','代词，他们的','表反问语气','连词，如果'],a:0,src:'《师说》',t:'虚词注释',b:'必修上',n:'"其"表推测语气，大概。'},
+  {q:'因人之力<span class="em">而</span>敝之，不仁。句中加点"而"的用法是：',o:['表转折，却','表并列','表修饰','表顺承'],a:0,src:'《烛之武退秦师》',t:'虚词注释',b:'必修下',n:'"而"表转折，却。'},
+
+  {q:'沛公军霸上。下列翻译正确的一项是：',o:['沛公在霸上驻军。','沛公的军队在霸上。','沛公到霸上参军。','沛公在霸上击败敌军。'],a:0,src:'《鸿门宴》',t:'文言翻译',b:'必修下',n:'"军"名词作动词，驻军。'},
+  {q:'吾从而师之。下列翻译正确的一项是：',o:['我跟随他并以他为师。','我从他那里学习然后当老师。','我于是拜他为师。','我和他一起做老师。'],a:0,src:'《师说》',t:'文言翻译',b:'必修上',n:'"师"意动用法，以……为师。'},
+  {q:'青，取之于蓝，而青于蓝。下列翻译正确的一项是：',o:['靛青从蓝草中提取，却比蓝草颜色更深。','青色从蓝色中取得，而且比蓝色更蓝。','靛青取自蓝草，并且颜色很蓝。','从蓝草中取出的东西，比蓝草更青。'],a:0,src:'《劝学》',t:'文言翻译',b:'必修上',n:'两个"于"分别表"从"和"比"。'},
+  {q:'行李之往来，共其乏困。下列翻译正确的一项是：',o:['外交使者往来，供给他们缺少的物资。','行李来往时，共同解决他们的困难。','出行的人来往，一起分享困苦。','携带的行李往来，供给他们匮乏。'],a:0,src:'《烛之武退秦师》',t:'文言翻译',b:'必修下',n:'"行李"指外交使者，"共"通"供"。'},
+  {q:'句读之不知，惑之不解。下列翻译正确的一项是：',o:['不懂得断句，不能解决疑惑。','句子读不懂，疑惑不能解开。','不知道句子的读法，不解答疑惑。','断句不认识，疑惑不解释。'],a:0,src:'《师说》',t:'文言翻译',b:'必修上',n:'宾语前置，"之"为提宾标志。'},
+  {q:'因人之力而敝之，不仁。下列翻译正确的一项是：',o:['依靠别人的力量却损害他，是不仁义的。','因为别人的力量而破坏它，不仁慈。','凭借人力去遮蔽它，不仁义。','趁着别人的力量而败坏他，不仁德。'],a:0,src:'《烛之武退秦师》',t:'文言翻译',b:'必修下',n:'"因"依靠，"敝"损害。'},
+
+  {q:'君子博学而日参<span class="em">省</span>乎己。句中加点字的正确读音是：',o:['xǐng','shěng','xìng','shèn'],a:0,src:'《劝学》',t:'字音字形',b:'必修上',n:'"省"意为反省，读 xǐng。'},
+  {q:'木直<span class="em">中</span>绳，輮以为轮。句中加点字的正确读音是：',o:['zhòng','zhōng','chōng','tōng'],a:0,src:'《劝学》',t:'字音字形',b:'必修上',n:'"中"意为合乎，读 zhòng。'},
+  {q:'<span class="em">假</span>舟楫者，非能水也。句中加点字的正确读音是：',o:['jiǎ','jià','xiá','gǔ'],a:0,src:'《劝学》',t:'字音字形',b:'必修上',n:'"假"意为借助，读 jiǎ。'},
+  {q:'旦日不可不蚤自来<span class="em">谢</span>项王。句中加点字的正确读音是：',o:['xiè','xiě','shè','xì'],a:0,src:'《鸿门宴》',t:'字音字形',b:'必修下',n:'"谢"意为道歉，读 xiè。'},
+  {q:'拔剑切而<span class="em">啖</span>之。句中加点字的正确读音是：',o:['dàn','yán','dān','tán'],a:0,src:'《鸿门宴》',t:'字音字形',b:'必修下',n:'"啖"意为吃，读 dàn。'},
+  {q:'<span class="em">函</span>梁君臣之首。句中加点字的正确读音是：',o:['hán','hàng','gǎn','jīn'],a:0,src:'《五代史伶官传序》',t:'字音字形',b:'选必中',n:'"函"意为用匣子装，读 hán。'},
+
+  {q:'成语"锲而不舍"的意思是：',o:['不断地镂刻，比喻有恒心、有毅力','比喻学习要讲究方法','形容雕刻技艺高超','指半途而废'],a:0,src:'《劝学》',t:'成语注释',b:'必修上',n:'出自"锲而不舍，金石可镂"。'},
+  {q:'成语"青出于蓝"的意思是：',o:['学生超过老师或后人胜过前人','颜色比蓝色更深','形容变化多端','比喻人出身贫寒'],a:0,src:'《劝学》',t:'成语注释',b:'必修上',n:'出自"青，取之于蓝，而青于蓝"。'},
+  {q:'成语"项庄舞剑，意在沛公"的意思是：',o:['表面上有正当名目，暗地里另有企图','形容舞剑技艺高超','指宴会上助兴','比喻目标明确'],a:0,src:'《鸿门宴》',t:'成语注释',b:'必修下',n:'出自《鸿门宴》中项庄舞剑欲杀刘邦的典故。'},
+  {q:'成语"劳苦功高"的意思是：',o:['出力很多，功劳很大','工作辛苦但没有成绩','形容劳动艰苦','指功劳被埋没'],a:0,src:'《鸿门宴》',t:'成语注释',b:'必修下',n:'出自《鸿门宴》"劳苦而功高如此"。'},
+  {q:'成语"秋毫无犯"的意思是：',o:['形容军队纪律严明，丝毫不侵犯百姓利益','形容小心翼翼','指秋天不犯错','比喻细微之处也要计较'],a:0,src:'《鸿门宴》',t:'成语注释',b:'必修下',n:'出自《鸿门宴》"秋毫不敢有所近"。'},
+  {q:'成语"图穷匕见"的意思是：',o:['事情发展到最后，真相或本意显露出来','形容地图展开','比喻计划周密','指事情中途失败'],a:0,src:'《荆轲刺秦王》',t:'成语注释',b:'必修下',n:'出自荆轲献图刺秦王的典故。'},
+
+  {q:'下列句子没有语病的一项是：',o:['通过这次活动，使我明白了团结的重要性。','能否坚持锻炼，是保持健康的关键。','他认真改正并发现了作业中的错误。','我们要发扬和继承中华民族的优良传统。'],a:1,src:'语用基础',t:'语病修改',b:'必修上',n:'A项"通过……使……"滥用介词导致主语残缺；C项语序不当，应先"发现"后"改正"；D项语序不当，应先"继承"后"发扬"。B项"能否……是……关键"两面对两面，表述正确。'},
+  {q:'下列句子有语病的一项是：',o:['为了防止交通事故不再发生，学校加强了安全教育。','文章的主题思想是通过具体事例来表现的。','他的写作水平有了明显的提高。','我对这本有趣的书很感兴趣。'],a:0,src:'语用基础',t:'语病修改',b:'必修下',n:'A项"防止……不再发生"否定不当，"防止"与"不"连用使语义相反，应删去"不"，改为"防止交通事故发生"。'},
+  {q:'修改病句："能否刻苦学习，是提高成绩的重要条件。"正确的修改是：',o:['刻苦学习，是提高成绩的重要条件。','能否刻苦学习，是能否提高成绩的重要条件。','是否刻苦学习，是提高成绩的重要条件。','刻苦学习，是能否提高成绩的重要条件。'],a:1,src:'语用基础',t:'语病修改',b:'选必上',n:'原句"能否"两面与"提高成绩"一面不搭配，应改为两面对两面："能否刻苦学习，是能否提高成绩的重要条件"。'},
+  {q:'下列句子没有语病的一项是：',o:['他那认真的精神，值得我们大家学习。','大约有五十人左右参加了会议。','这部小说塑造了一个共产党员的光辉事迹。','经过努力，使我的成绩有了很大进步。'],a:0,src:'语用基础',t:'语病修改',b:'选必中',n:'B项"大约"与"左右"重复啰嗦；C项"塑造……事迹"搭配不当，应为"塑造……形象"；D项"经过……使……"主语残缺。'},
+  {q:'修改病句："我们要不断改进和学习方法。"正确的修改是：',o:['我们要不断改进和学习方法。','我们要不断学习和改进方法。','我们要改进并不断学习的方法。','我们要学习并不断改进自己的方法。'],a:1,src:'语用基础',t:'语病修改',b:'选必下',n:'原句语序不当，应先"学习"再"改进"，改为"不断学习和改进方法"。'},
+
+  /* 英语学科：单词英译中（subject=english，b=年级，src=单元） */
+  {q:'apple',o:['苹果','香蕉','橙子','葡萄'],a:0,src:'Unit 1 水果',t:'单词英译中',b:'三年级',n:'apple = 苹果',subject:'english'},
+  {q:'banana',o:['香蕉','苹果','梨','桃子'],a:0,src:'Unit 1 水果',t:'单词英译中',b:'三年级',n:'banana = 香蕉',subject:'english'},
+  {q:'orange',o:['橙子','柠檬','西瓜','草莓'],a:0,src:'Unit 1 水果',t:'单词英译中',b:'三年级',n:'orange = 橙子',subject:'english'},
+  {q:'cat',o:['猫','狗','鸟','鱼'],a:0,src:'Unit 2 动物',t:'单词英译中',b:'三年级',n:'cat = 猫',subject:'english'},
+  {q:'dog',o:['狗','猫','兔','马'],a:0,src:'Unit 2 动物',t:'单词英译中',b:'三年级',n:'dog = 狗',subject:'english'},
+  {q:'pencil',o:['铅笔','钢笔','橡皮','尺子'],a:0,src:'Unit 3 文具',t:'单词英译中',b:'四年级',n:'pencil = 铅笔',subject:'english'},
+  {q:'ruler',o:['尺子','书本','书包','课桌'],a:0,src:'Unit 3 文具',t:'单词英译中',b:'四年级',n:'ruler = 尺子',subject:'english'},
+  {q:'schoolbag',o:['书包','铅笔盒','教室','黑板'],a:0,src:'Unit 3 文具',t:'单词英译中',b:'四年级',n:'schoolbag = 书包',subject:'english'},
+  {q:'teacher',o:['老师','学生','医生','护士'],a:0,src:'Unit 4 职业',t:'单词英译中',b:'四年级',n:'teacher = 老师',subject:'english'},
+  {q:'student',o:['学生','老师','工人','农民'],a:0,src:'Unit 4 职业',t:'单词英译中',b:'四年级',n:'student = 学生',subject:'english'},
+  {q:'breakfast',o:['早餐','午餐','晚餐','点心'],a:0,src:'Unit 1 饮食',t:'单词英译中',b:'五年级',n:'breakfast = 早餐',subject:'english'},
+  {q:'vegetable',o:['蔬菜','水果','肉类','饮料'],a:0,src:'Unit 1 饮食',t:'单词英译中',b:'五年级',n:'vegetable = 蔬菜',subject:'english'},
+  {q:'weather',o:['天气','气候','温度','季节'],a:0,src:'Unit 2 天气',t:'单词英译中',b:'五年级',n:'weather = 天气',subject:'english'},
+  {q:'rainy',o:['下雨的','晴朗的','多云的','下雪的'],a:0,src:'Unit 2 天气',t:'单词英译中',b:'五年级',n:'rainy = 下雨的',subject:'english'},
+  {q:'holiday',o:['假期','工作日','周末','生日'],a:0,src:'Unit 3 假期',t:'单词英译中',b:'六年级',n:'holiday = 假期',subject:'english'},
+  {q:'travel',o:['旅行','学习','工作','运动'],a:0,src:'Unit 3 假期',t:'单词英译中',b:'六年级',n:'travel = 旅行',subject:'english'},
+  {q:'environment',o:['环境','资源','能源','污染'],a:0,src:'Unit 1 环境',t:'单词英译中',b:'初一',n:'environment = 环境',subject:'english'},
+  {q:'protect',o:['保护','破坏','污染','浪费'],a:0,src:'Unit 1 环境',t:'单词英译中',b:'初一',n:'protect = 保护',subject:'english'},
+  {q:'experience',o:['经历；经验','实验','期望','解释'],a:0,src:'Unit 2 经历',t:'单词英译中',b:'初二',n:'experience = 经历；经验',subject:'english'},
+  {q:'achieve',o:['实现；达成','尝试','放弃','错过'],a:0,src:'Unit 3 目标',t:'单词英译中',b:'初二',n:'achieve = 实现；达成',subject:'english'},
+  {q:'traditional',o:['传统的','现代的','国际的','普通的'],a:0,src:'Unit 1 文化',t:'单词英译中',b:'初三',n:'traditional = 传统的',subject:'english'},
+  {q:'develop',o:['发展','退步','停止','保持'],a:0,src:'Unit 2 发展',t:'单词英译中',b:'高一',n:'develop = 发展',subject:'english'},
+  {q:'important',o:['重要的','次要的','困难的','简单的'],a:0,src:'Unit 1 基础',t:'单词英译中',b:'高一',n:'important = 重要的',subject:'english'},
+  {q:'society',o:['社会','学校','家庭','国家'],a:0,src:'Unit 2 社会',t:'单词英译中',b:'高二',n:'society = 社会',subject:'english'},
+  {q:'global',o:['全球的','本地的','地区的','国内的'],a:0,src:'Unit 3 世界',t:'单词英译中',b:'高三',n:'global = 全球的',subject:'english'}
+];
+
+const TYPES=['诗句默写','实词注释','古今异义','通假字','词类活用','特殊句式','虚词注释','文言翻译','字音字形','成语注释','语病修改'];
+const BOOKS=['必修上','必修下','选必上','选必中','选必下'];
+const EN_TYPES=['单词英译中'];
+const EN_GRADES=['三年级','四年级','五年级','六年级','初一','初二','初三','高一','高二','高三'];
+const LESSONS={
+  '必修上':['《劝学》','《师说》','《赤壁赋》','《登高》'],
+  '必修下':['《鸿门宴》','《烛之武退秦师》','《荆轲刺秦王》'],
+  '选必上':['《老子》四章'],
+  '选必中':['《五代史伶官传序》','《过秦论》'],
+  '选必下':['《梦游天姥吟留别》','《蜀道难》','《侍坐》']
+};
+const KEY='classroom_pk_data_v1';
+function hashPass(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0; return 'h'+h.toString(36); }
+const DEFAULT_CFG={blue:'蓝队',red:'红队',seconds:5,count:15,mode:'grab',theme:'matcha',loginOn:true,adminUser:'admin',adminPass:hashPass('123456'),adminPassPlain:'123456'};
+const SESSION_KEY='quke_pk_session';
+const ADMIN_KEY='quke_pk_admin';
+const TEACHER_KEY='quke_pk_teacher';
+const VIEW_KEY='quke_pk_view';
+const RESTORABLE_VIEWS=['setup','dashboard','members','duesData','duesStats','admin'];
+let pendingNav=null;
+function isAdmin(){
+  try{ return sessionStorage.getItem(ADMIN_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
+}
+function currentTeacher(){
+  if(isAdmin())return null;
+  let acc=null; try{ acc=sessionStorage.getItem(TEACHER_KEY); }catch(e){}
+  return acc?data.members.find(m=>m.account===acc||(m.phone&&m.phone===acc))||null:null;
+}
+function updateNavByRole(){
+  const showAdmin=isAdmin();
+  const nav=$('memberNav'); if(nav) nav.classList.toggle('hidden',!showAdmin);
+  const sub=$('memberSub'); if(sub&&!showAdmin) sub.classList.add('hidden');
+  const dues=$('duesNav'); if(dues) dues.classList.toggle('hidden',!showAdmin);
+  const duesSub=$('duesSub'); if(duesSub&&!showAdmin) duesSub.classList.add('hidden');
+}
+function setDuesExpanded(open){
+  $('duesSub').classList.toggle('hidden',!open);
+  $('duesNav').classList.toggle('open',open);
+}
+function setMemberExpanded(open){
+  $('memberSub').classList.toggle('hidden',!open);
+  $('memberNav').classList.toggle('open',open);
+}
+function activeCfg(){
+  const t=currentTeacher();
+  if(t&&data.teacherCfg&&data.teacherCfg[t.account]) return {...data.config,...data.teacherCfg[t.account]};
+  return data.config;
+}
+function askAdmin(nav){
+  pendingNav=nav;
+  $('loginErr').textContent=''; $('loginPass').value='';
+  document.querySelector('.login-card p').textContent='请使用管理员账号登录';
+  $('loginMask').classList.remove('hidden');
+  $('loginUser').focus();
+}
+const THEMES={
+  matcha:{bg1:'#eef3e8',bg2:'#e3ecdd',card:'rgba(255,255,255,.72)',panel:'rgba(255,255,255,.55)',line:'rgba(90,120,70,.22)',txt:'#2f3d2a',muted:'#6b7a60',gold:'#9a7a2c',blue:'#2f6ce0',blueLt:'#2457c0',red:'#d93a30',redLt:'#b82820',green:'#4e8a45',brand:'#7ba05b',brandSoft:'#eef5e9'},
+  violet:{bg1:'#f0ebf7',bg2:'#e6dff2',card:'rgba(255,255,255,.72)',panel:'rgba(255,255,255,.55)',line:'rgba(110,85,150,.22)',txt:'#3a2f4a',muted:'#7a6d8c',gold:'#8a6b2a',blue:'#5b4bc4',blueLt:'#4a3ba8',red:'#c23a5a',redLt:'#a32848',green:'#5a8a6a',brand:'#8b6bb5',brandSoft:'#f1ebf9'},
+  beige:{bg1:'#f8f3e5',bg2:'#f0e8d5',card:'rgba(255,255,255,.74)',panel:'rgba(255,255,255,.58)',line:'rgba(150,125,80,.24)',txt:'#40382a',muted:'#8a7c63',gold:'#a8781f',blue:'#2f6ce0',blueLt:'#2457c0',red:'#c93a2c',redLt:'#a8281c',green:'#5a8a4a',brand:'#b8893a',brandSoft:'#f7f0df'},
+  tech:{bg1:'#0b1024',bg2:'#120d1c',card:'rgba(16,24,51,.78)',panel:'rgba(8,12,28,.55)',line:'rgba(120,150,220,.18)',txt:'#e8edf8',muted:'#8d9bbc',gold:'#ffc847',blue:'#4c8dff',blueLt:'#7fb2ff',red:'#f2453d',redLt:'#ff8a80',green:'#7fe0a0',brand:'#4c8dff',brandSoft:'rgba(76,141,255,.14)'}
+};
+function applyTheme(key){
+  const t=THEMES[key]||THEMES.matcha, r=document.documentElement.style;
+  r.setProperty('--bg1',t.bg1); r.setProperty('--bg2',t.bg2);
+  r.setProperty('--card',t.card); r.setProperty('--panel',t.panel);
+  r.setProperty('--line',t.line); r.setProperty('--txt',t.txt);
+  r.setProperty('--muted',t.muted); r.setProperty('--gold',t.gold);
+  r.setProperty('--blue',t.blue); r.setProperty('--blue-lt',t.blueLt);
+  r.setProperty('--red',t.red); r.setProperty('--red-lt',t.redLt);
+  r.setProperty('--green',t.green);
+  r.setProperty('--brand',t.brand); r.setProperty('--brand-soft',t.brandSoft);
+  r.setProperty('--solid',key==='tech'?'#141b33':'#ffffff');
+  document.querySelectorAll('#sideThemes .theme-dot-btn').forEach(b=>b.classList.toggle('on',b.dataset.theme===key));
+}
+
+const NEW_TYPES=['虚词注释','文言翻译','字音字形','成语注释','语病修改'];
+function blankData(){ return {ver:7,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[]}; }
+function normalize(d){
+  d.config={...DEFAULT_CFG,...(d.config||{})};
+  if(!d.config.adminUser) d.config.adminUser='admin';
+  if(!d.config.adminPass) d.config.adminPass=hashPass('123456');
+  if(!d.config.adminPassPlain) d.config.adminPassPlain='123456';
+  d.bank.forEach((q,i)=>{ if(!q.id) q.id='q'+i; });
+  if(!d.ver||d.ver<2){
+    const has=new Set(d.bank.map(q=>q.t));
+    NEW_TYPES.forEach(t=>{
+      if(!has.has(t)) DEFAULT_BANK.filter(q=>q.t===t).forEach((q,i)=>d.bank.push({...q,id:'m2_'+t+'_'+i}));
+    });
+    d.ver=2;
+  }
+  if(!Array.isArray(d.members)) d.members=[];
+  if(!Array.isArray(d.payRecords)) d.payRecords=[];
+  if(!d.teacherCfg||typeof d.teacherCfg!=='object') d.teacherCfg={};
+  if(d.ver<4){ d.config.loginOn=true; d.ver=4; }
+  if(d.ver<5){
+    d.bank.forEach(q=>{ delete q.owner; });
+    d.ver=5;
+  }
+  if(d.ver<6){
+    const hasYubing=d.bank.some(q=>q.t==='语病修改');
+    if(!hasYubing) DEFAULT_BANK.filter(q=>q.t==='语病修改').forEach((q,i)=>d.bank.push({...q,id:'m6_yb_'+i}));
+    d.ver=6;
+  }
+  if(d.ver<7){
+    d.bank.forEach(q=>{ if(!q.subject) q.subject='chinese'; });
+    const hasEn=d.bank.some(q=>q.subject==='english');
+    if(!hasEn) DEFAULT_BANK.filter(q=>q.subject==='english').forEach((q,i)=>d.bank.push({...q,id:'m7_en_'+i}));
+    d.ver=7;
+  }
+  return d;
+}
+function loadData(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(!raw) return blankData();
+    const d=JSON.parse(raw);
+    if(!Array.isArray(d.bank)||!Array.isArray(d.history)) return blankData();
+    return normalize(d);
+  }catch(e){ return blankData(); }
+}
+let data=loadData();
+function saveData(){
+  try{ localStorage.setItem(KEY,JSON.stringify(data)); }
+  catch(e){ toast('保存失败：本地存储空间不足'); }
+}
+
+const $=id=>document.getElementById(id);
+const views={members:$('members'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
+function isLoggedIn(){
+  if(!data.config.loginOn) return true;
+  try{ return sessionStorage.getItem(SESSION_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
+}
+function updateAccount(){
+  const teacher=currentTeacher();
+  const signed=isAdmin()||teacher||sessionStorage.getItem(SESSION_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass);
+  $('accountName').textContent=teacher?(teacher.name||'教师'):signed?'系统管理员':'未登录';
+  $('accountRole').textContent=teacher?'教师账号':signed?'系统超级管理员':'点击登录以管理';
+  $('accountDot').style.background=signed?'var(--brand)':'var(--muted)';
+  $('accountAvatar').textContent=teacher?'趣':'系';
+  $('logoutBtn').style.visibility=signed?'visible':'hidden';
+  $('teacherBankLabel').textContent=teacher?'我的题库':'教师题库';
+  $('dashboardNav').classList.toggle('hidden',!!teacher);
+  const av=$('accountVip');
+  if(teacher){
+    const left=daysLeft(teacher);
+    if(left===null){ av.classList.add('hidden'); }
+    else{
+      av.classList.remove('hidden');
+      const badge=$('vipBadge');
+      badge.textContent=left>0?`✦ VIP ${left} 天`:'✦ 会员已过期';
+      badge.classList.toggle('warn',left>0&&left<10);
+      badge.classList.toggle('expired',left<=0);
+      $('vipRenew').classList.toggle('hidden',left>=10);
+    }
+  }else av.classList.add('hidden');
+}
+function rememberView(name){
+  if(!RESTORABLE_VIEWS.includes(name))return;
+  queueMicrotask(()=>{
+    try{
+      const active=document.querySelector('#sideNav .menu-item.active');
+      sessionStorage.setItem(VIEW_KEY,JSON.stringify({
+        view:name,
+        nav:active?active.dataset.nav:'home',
+        title:$('pageTitle').textContent,
+        adminTab:$('tab-bank').classList.contains('hidden')?'history':'bank',
+        bankScope:bankScope,
+        bankOwner:bankOwner
+      }));
+    }catch(e){}
+  });
+}
+function restoreView(){
+  if(!isLoggedIn())return false;
+  let s=null;
+  try{ s=JSON.parse(sessionStorage.getItem(VIEW_KEY)||'null'); }catch(e){}
+  if(!s||!RESTORABLE_VIEWS.includes(s.view))return false;
+  if(currentTeacher()&&(s.view==='dashboard'||s.view==='members'||s.view==='duesData'||s.view==='duesStats'))return false;
+  if(s.view==='dashboard'){ renderDashboard(); show('dashboard'); }
+  else if(s.view==='duesData'){ renderDuesData(); show('duesData'); }
+  else if(s.view==='duesStats'){ renderDuesStats(); show('duesStats'); }
+  else if(s.view==='members'){ renderMembers(); show('members'); }
+  else if(s.view==='setup'){ refreshSetup(); show('setup'); }
+  else if(s.view==='admin'){
+    bankScope=s.bankScope||'sys'; bankOwner=s.bankOwner||null;
+    setBankExpanded(bankScope==='teacher');
+    openAdmin(s.adminTab||'bank'); show('admin');
+    if(s.nav) setActiveNav(s.nav);
+    if(s.title) setAdminTitle(s.title);
+  }
+  return true;
+}
+function show(name){
+  if(!isLoggedIn()){
+    document.querySelector('.login-card p').textContent='请输入管理员账号与密码';
+    $('loginMask').classList.remove('hidden'); $('loginUser').focus(); return;
+  }
+  $('loginMask').classList.add('hidden');
+  updateAccount();
+  Object.keys(views).forEach(k=>views[k].classList.toggle('hidden',k!==name));
+  if(name==='result') setActiveNav('battle','对战复盘');
+  else if(name==='setup') setActiveNav(state.subject==='english'?'english':'home');
+  else if(name==='battle') setActiveNav('battle');
+  else if(name==='dashboard') setActiveNav('dashboard');
+  else if(name==='duesData') setActiveNav('duesData');
+  else if(name==='duesStats') setActiveNav('duesStats');
+  else if(name==='members') setActiveNav(memberMode==='self'?'selfMember':'sysMember');
+  rememberView(name);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.add('hidden'),2000);
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+const CONFIRM_KEYS=['bank','types','books','lessons','seconds','count'];
+const state={
+  subject:'chinese', // chinese=语文PK, english=英语PK
+  types:new Set(), books:new Set([BOOKS[0]]), lessons:new Set(), count:15, bankScope:'sys',
+  confirmed:{bank:false,types:false,books:false,lessons:false,seconds:false,count:false}, planSaved:false,
+  queue:[],idx:0,score:{blue:0,red:0},
+  answered:false,remaining:5,timer:null,paused:false,sound:true,
+  mode:'grab',            // grab=队伍抢答，each=各自答题
+  opts:[],                // 当前题选项（洗牌后）
+  picks:{blue:null,red:null}, // 各队作答 {right,btn}
+  firstTeam:null,         // 抢答模式先答的队
+  shortTimer:false        // 是否处于各自答题的 3 秒补答计时
+};
+function applyCfg(){
+  const cfg=activeCfg();
+  applyTheme(data.config.theme);
+  state.count=Number(cfg.count)>0?Number(cfg.count):15;
+  $('bName').textContent=$('bzName').textContent=$('rbName').textContent=cfg.blue;
+  $('rName').textContent=$('rzName').textContent=$('rrName').textContent=cfg.red;
+}
+function subjectOf(q){ return q.subject==='english'?'english':'chinese'; }
+function scopedBank(){
+  const t=currentTeacher();
+  return data.bank.filter(q=>
+    subjectOf(q)===state.subject &&
+    (state.bankScope==='sys'?isSystemQ(q):!isSystemQ(q)&&(!t||q.owner===t.account)));
+}
+function bankTotal(){ return scopedBank().length; }
+function availableLessons(){
+  const scoped=scopedBank(), out=[];
+  scoped.forEach(q=>{ if(state.books.has(q.b)&&q.src&&!out.includes(q.src))out.push(q.src); });
+  return out;
+}
+function pool(){
+  return scopedBank().filter(q=>state.types.has(q.t)&&state.books.has(q.b)&&state.lessons.has(q.src));
+}
+function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function typeCount(t){
+  return scopedBank().filter(q=>q.t===t).length;
+}
+function updateTypeCounts(){
+  document.querySelectorAll('#pane-type .chip[data-value]').forEach(c=>{
+    const n=typeCount(c.dataset.value);
+    let badge=c.querySelector('.chip-count');
+    if(!badge){ badge=document.createElement('span'); badge.className='chip-count'; c.appendChild(badge); }
+    badge.textContent=n;
+    badge.classList.toggle('zero',n===0);
+  });
+}
+function refreshSetup(){
+  renderPlan();
+  updateTypeCounts();
+}
+function invalidate(keys){
+  keys.forEach(k=>state.confirmed[k]=false);
+  state.planSaved=false;
+}
+function planValues(){
+  const t=currentTeacher(), cfg=activeCfg();
+  const types=[...state.types], bookList=state.subject==='english'?EN_GRADES:BOOKS;
+  const books=bookList.filter(b=>state.books.has(b)), lessons=[...state.lessons];
+  return {
+    bank:state.bankScope==='sys'?'系统题库':(t?'我的题库':'教师题库'),
+    types:types.length?types.join('、'):'未选择',
+    books:books.length?books.join('、'):'未选择',
+    lessons:lessons.length?lessons.join('、'):'未选择',
+    seconds:`每题 ${cfg.seconds} 秒`,
+    count:`${state.count} 题`,
+    config:`${activeCfg().blue} / ${activeCfg().red}`
+  };
+}
+function planItemErr(k){
+  if(k==='bank') return bankTotal()>0?null:'当前题库没有题目，请先选择题库或添加题目';
+  if(k==='types') return state.types.size>0?null:'未选择题型';
+  if(k==='books') return state.books.size>0?null:(state.subject==='english'?'未选择年级':'未选择册次');
+  if(k==='lessons') return state.lessons.size>0?null:(state.subject==='english'?'未选择单元':'未选择课文');
+  if(k==='seconds') return (Number(activeCfg().seconds)>=3&&Number(activeCfg().seconds)<=60)?null:'倒计时需在 3-60 秒之间';
+  if(k==='count'){ const n=pool().length; return (Number(state.count)>=1&&Number(state.count)<=n)?null:`题量需在 1-${n} 之间（当前可选题目 ${n} 题）`; }
+  return null;
+}
+function renderPlan(){
+  if(!$('planList'))return;
+  const vals=planValues(), locked=state.planSaved;
+  const NAMES={bank:'题库',types:'题型',books:state.subject==='english'?'年级':'册次',lessons:state.subject==='english'?'单元':'课文',seconds:'计时',count:'题量'};
+  let errCount=0;
+  $('planList').innerHTML=CONFIRM_KEYS.map((k,i)=>{
+    const err=planItemErr(k), bad=!!err;
+    if(bad)errCount++;
+    const done=state.confirmed[k]&&!bad;
+    let btn;
+    if(bad) btn='<button class="btn sm pi-btn pi-err" disabled>✕ 未选择</button>';
+    else if(locked) btn='<button class="btn sm pi-btn" disabled>✓ 已锁定</button>';
+    else btn=`<button class="btn sm pi-btn ${done?'':'primary'}" data-confirm="${k}">${done?'✓ 已确认':'确认'}</button>`;
+    const tip=bad?`<span class="pi-err-tip">⚠ ${err}</span>`:'';
+    return `<div class="plan-item ${done?'done':''} ${bad?'error':''}">
+      <span class="pi-idx">${String(i+1).padStart(2,'0')}</span>
+      <span class="pi-name">${NAMES[k]}</span>
+      <span class="pi-val">${esc(vals[k])}${tip}</span>
+      ${btn}
+    </div>`;
+  }).join('');
+  const all=CONFIRM_KEYS.every(k=>state.confirmed[k]&&!planItemErr(k));
+  $('planStatus').className='plan-status '+(errCount?'bad':locked?'good':all?'':'bad');
+  $('planStatus').textContent=errCount?`有 ${errCount} 项未选择，请先完成对应设置再进行确认。`:
+    locked?'方案已保存并锁定，可以开始对战。':
+    !all?'请逐项确认以上设置符合你的比赛要求。':'设置已完善，请保存方案。';
+  $('savePlan').textContent=locked?'编 辑 方 案':'保存设置方案';
+  $('savePlan').disabled=!locked&&!all;
+  const tip=$('planEditTip');
+  tip.textContent=locked?'已锁定保护，点击「编辑方案」可修改':'逐项确认后保存，保存后锁定保护';
+  tip.classList.toggle('editing',locked);
+  $('startBtn').disabled=!locked;
+  $('startBtn').title=locked?'开始对战':'请先在「设置方案」中保存方案';
+  $('planList').querySelectorAll('.pi-btn[data-confirm]').forEach(b=>b.addEventListener('click',()=>{
+    state.confirmed[b.dataset.confirm]=true; state.planSaved=false; renderPlan();
+  }));
+}
+$('setupTabs').addEventListener('click',e=>{
+  const b=e.target.closest('.setup-tab'); if(!b||!b.dataset.pane)return;
+  if(b.dataset.pane!=='match'){
+    if(!confirmCfgLeave())return;
+    if(cfgEditing) setCfgEditMode(false);
+  }
+  document.querySelectorAll('#setupTabs > .setup-tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['type','bank','book','match','plan'].forEach(k=>$('pane-'+k).classList.toggle('hidden',k!==b.dataset.pane));
+  if(b.dataset.pane==='match') fillCfg();
+  if(b.dataset.pane==='plan') renderPlan();
+});
+$('bankScopeRow').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return;
+  state.bankScope=b.dataset.scope; invalidate(['bank','books','lessons']);
+  document.querySelectorAll('#bankScopeRow .chip').forEach(x=>x.classList.toggle('on',x===b));
+  syncLessons(); refreshSetup();
+});
+
+function bindRow(rowId,bag){
+  $(rowId).addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    const v=b.dataset.value;
+    if(bag.has(v)){ if(bag.size===1)return; bag.delete(v); b.classList.remove('on'); }
+    else{ bag.add(v); b.classList.add('on'); }
+    refreshSetup();
+  });
+}
+$('pane-type').addEventListener('click',e=>{
+  const clr=e.target.closest('.chip-clear');
+  if(clr){
+    const topic=clr.dataset.clearTopic;
+    const chips=document.querySelectorAll('#topic-'+topic+' .chip');
+    chips.forEach(c=>{ state.types.delete(c.dataset.value); c.classList.remove('on'); });
+    invalidate(['types','lessons']); syncLessons(); refreshSetup(); toast('已清除该专题选择题型'); return;
+  }
+  const b=e.target.closest('.chip'); if(!b||!b.dataset.value)return;
+  const v=b.dataset.value;
+  if(state.types.has(v)){ if(state.types.size===1)return; state.types.delete(v); b.classList.remove('on'); }
+  else{ state.types.add(v); b.classList.add('on'); }
+  invalidate(['types','lessons']); syncLessons(); refreshSetup();
+});
+$('topicTabs').addEventListener('click',e=>{
+  const b=e.target.closest('.setup-tab'); if(!b)return;
+  document.querySelectorAll('#topicTabs .setup-tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['wenyan','shici','yuyong','english'].forEach(k=>{ const el=$('topic-'+k); if(el) el.classList.toggle('hidden',k!==b.dataset.topic); });
+});
+function switchSubject(subj){
+  if(state.subject===subj)return;
+  state.subject=subj;
+  document.querySelectorAll('#subjectSwitch .subject-btn').forEach(b=>b.classList.toggle('on',b.dataset.subject===subj));
+  // 重置选择题型/册次/单元为该学科默认值
+  state.types=new Set(subj==='english'?['单词英译中']:[]);
+  state.books=new Set(subj==='english'?['三年级']:[BOOKS[0]]);
+  state.lessons=new Set();
+  state.confirmed={bank:false,types:false,books:false,lessons:false,seconds:false,count:false};
+  state.planSaved=false;
+  // 面板切换
+  $('book-cn').classList.toggle('hidden',subj==='english');
+  $('book-en').classList.toggle('hidden',subj!=='english');
+  $('bookPaneTab').textContent=subj==='english'?'出题年级':'出题册次';
+  // 题型 tab：英语时只显示英语专题
+  document.querySelectorAll('#topicTabs .setup-tab').forEach(t=>t.classList.toggle('hidden',subj==='english'&&t.dataset.topic!=='english'));
+  ['wenyan','shici','yuyong','english'].forEach(k=>{
+    const el=$('topic-'+k); if(el) el.classList.toggle('hidden',!(subj==='english'?k==='english':k!=='english'));
+  });
+  const firstTopic=document.querySelector('#topicTabs .setup-tab:not(.hidden)');
+  if(firstTopic) firstTopic.click();
+  // 重置各 row 的选中态
+  ['bookRow','enGradeRow'].forEach(id=>$(id).querySelectorAll('.chip').forEach(c=>{
+    c.classList.toggle('on',c.dataset.value===(subj==='english'?'三年级':BOOKS[0]));
+  }));
+  document.querySelectorAll('#pane-type .chip').forEach(c=>c.classList.toggle('on',c.dataset.value==='单词英译中'&&subj==='english'));
+  syncBookChips(); syncLessons(); refreshSetup();
+}
+$('subjectSwitch').addEventListener('click',e=>{
+  const b=e.target.closest('.subject-btn'); if(!b)return;
+  switchSubject(b.dataset.subject);
+});
+function bookRowId(){ return state.subject==='english'?'enGradeRow':'bookRow'; }
+function allBookLabel(){ return state.subject==='english'?'全年级':'全五册'; }
+function bookValues(){ return state.subject==='english'?EN_GRADES:BOOKS; }
+function syncBookChips(){
+  const row=$(bookRowId()), all=row.querySelector('.chip.all');
+  if(all) all.classList.toggle('on',bookValues().every(x=>state.books.has(x)));
+}
+function onBookClick(e){
+  const b=e.target.closest('.chip'); if(!b)return;
+  const rowId=bookRowId();
+  if(b.dataset.value===allBookLabel()){
+    state.books=new Set(bookValues());
+    $(rowId).querySelectorAll('.chip').forEach(c=>c.classList.add('on'));
+    invalidate(['books','lessons']); syncLessons(); return;
+  }
+  const v=b.dataset.value;
+  if(state.books.has(v)){
+    if(state.books.size===1)return;
+    state.books.delete(v); b.classList.remove('on');
+  }else{
+    state.books.add(v); b.classList.add('on');
+  }
+  syncBookChips(); invalidate(['books','lessons']); syncLessons();
+}
+['bookRow','enGradeRow'].forEach(id=>$(id).addEventListener('click',onBookClick));
+
+$('pane-book').addEventListener('click',e=>{
+  const clr=e.target.closest('.chip-clear'); if(!clr)return;
+  if(clr.dataset.clear==='books'){
+    state.books=new Set();
+    $(bookRowId()).querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+    invalidate(['books','lessons']); syncLessons(); toast(state.subject==='english'?'已清除出题年级':'已清除出题册次');
+  }else if(clr.dataset.clear==='lessons'){
+    state.lessons=new Set();
+    $(unitRowId()).querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+    invalidate(['lessons']); refreshSetup(); toast(state.subject==='english'?'已清除单元选择':'已清除课文选择');
+  }
+});
+// 该课文在当前题库+册次范围内，是否至少有一道已选题型的题目
+function lessonHasType(l){
+  if(!state.types.size)return true;
+  return scopedBank().some(q=>q.src===l&&state.books.has(q.b)&&state.types.has(q.t));
+}
+function unitRowId(){ return state.subject==='english'?'enUnitRow':'lessonRow'; }
+function allUnitLabel(){ return state.subject==='english'?'全部单元':'全部课文'; }
+function syncLessons(){
+  const avail=availableLessons(), usable=avail.filter(lessonHasType);
+  const kept=[...state.lessons].filter(l=>usable.includes(l));
+  state.lessons=new Set(kept.length?kept:(usable.length?[usable[0]]:[]));
+  const box=$(unitRowId()); box.innerHTML='';
+  const all=document.createElement('button');
+  all.className='chip all'; all.dataset.value=allUnitLabel(); all.textContent=allUnitLabel();
+  box.appendChild(all);
+  avail.forEach(l=>{
+    const ok=lessonHasType(l);
+    const b=document.createElement('button');
+    b.className='chip'+(state.lessons.has(l)?' on':'')+(ok?'':' disabled');
+    b.dataset.value=l; b.textContent=l;
+    if(!ok)b.title='该课文没有已选题型的题目，不可选择';
+    box.appendChild(b);
+  });
+  refreshSetup();
+}
+function onUnitClick(e){
+  const b=e.target.closest('.chip'); if(!b)return;
+  if(b.classList.contains('disabled')){ toast('该单元/课文没有已选题型的题目，不可选择'); return; }
+  const v=b.dataset.value, rowId=unitRowId();
+  if(v===allUnitLabel()){
+    state.lessons=new Set(availableLessons().filter(lessonHasType));
+    [...$(rowId).children].forEach(c=>{ if(!c.classList.contains('disabled'))c.classList.add('on'); });
+    invalidate(['lessons']); refreshSetup(); return;
+  }
+  if(state.lessons.has(v)){
+    if(state.lessons.size===1)return;
+    state.lessons.delete(v); b.classList.remove('on');
+  }else{
+    state.lessons.add(v); b.classList.add('on');
+  }
+  const allBtn=$(rowId).querySelector('.chip.all');
+  if(allBtn) allBtn.classList.toggle('on',availableLessons().every(l=>state.lessons.has(l)));
+  invalidate(['lessons']); refreshSetup();
+}
+['lessonRow','enUnitRow'].forEach(id=>$(id).addEventListener('click',onUnitClick));
+$('sideThemes').addEventListener('click',e=>{
+  const b=e.target.closest('.theme-dot-btn'); if(!b)return;
+  data.config.theme=b.dataset.theme;
+  applyTheme(data.config.theme); saveData();
+});
+
+$('savePlan').addEventListener('click',()=>{
+  if(state.planSaved){
+    state.planSaved=false; renderPlan(); toast('已解锁，可修改设置方案'); return;
+  }
+  const hasErr=CONFIRM_KEYS.some(k=>planItemErr(k));
+  if(hasErr){ alert('存在未通过的设置项，请先完成所有设置项的检查。');return; }
+  const all=CONFIRM_KEYS.every(k=>state.confirmed[k]);
+  if(!all){ alert('设置尚未完善，请先完成所有确认项。');return; }
+  state.planSaved=true; renderPlan(); toast('设置方案已保存并锁定');
+});
+$('startBtn').addEventListener('click',()=>{
+  if(state.planSaved!==true){ alert('请先在「设置方案」中保存方案。');return; }
+  let list=pool();
+  if(!list.length){ alert('当前筛选条件下没有题目，请放宽题型或册次范围。');return; }
+  list=shuffle(list);
+  state.queue=list.slice(0,Math.min(state.count,list.length));
+  state.idx=0; state.score={blue:0,red:0};
+  $('totalNo').textContent=state.queue.length;
+  show('battle'); render(); beep('start');
+});
+
+let _audioCtx=null;
+function getAudio(){
+  try{
+    if(!_audioCtx){ const C=window.AudioContext||window.webkitAudioContext; if(!C)return null; _audioCtx=new C(); }
+    if(_audioCtx.state==='suspended') _audioCtx.resume();
+    return _audioCtx;
+  }catch(e){ return null; }
+}
+function tone(ctx,freq,start,dur,vol,type){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,ctx.currentTime+start);
+  g.gain.setValueAtTime(vol,ctx.currentTime+start);
+  g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+start+dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(ctx.currentTime+start); o.stop(ctx.currentTime+start+dur+.02);
+}
+// type: correct 正确 / wrong 错误 / timeout 超时 / tick 倒计时 / start 开始
+function beep(type){
+  if(!state.sound)return;
+  const ctx=getAudio(); if(!ctx)return;
+  try{
+    if(type==='correct'){ tone(ctx,660,0,.14,.16,'sine'); tone(ctx,880,.1,.22,.16,'sine'); }
+    else if(type==='wrong'){ tone(ctx,300,0,.18,.16,'triangle'); tone(ctx,180,.14,.26,.14,'triangle'); }
+    else if(type==='timeout'){ tone(ctx,220,0,.3,.14,'triangle'); }
+    else if(type==='tick'){ tone(ctx,520,0,.07,.09,'square'); }
+    else if(type==='start'){ tone(ctx,523,0,.1,.12,'sine'); tone(ctx,659,.1,.1,.12,'sine'); tone(ctx,784,.2,.18,.12,'sine'); }
+    else{ tone(ctx,660,0,.15,.14,'sine'); }
+  }catch(e){}
+}
+function render(){
+  clearInterval(state.timer); clearTimeout(state.timer);
+  state.answered=false; state.paused=false; state.shortTimer=false;
+  state.picks={blue:null,red:null}; state.firstTeam=null;
+  state.mode=activeCfg().mode||'grab';
+  const isEach=state.mode==='each';
+  state.remaining=Number(activeCfg().seconds)||5;
+  const q=state.queue[state.idx],total=state.queue.length;
+  $('curNo').textContent=state.idx+1;
+  $('tagNo').textContent=`第 ${state.idx+1} 题`;
+  $('modeTag').textContent=isEach?'⚔ 各自答题':'🔥 队伍抢答';
+  $('bzZoneLabel').textContent=isEach?'答题区':'抢答区';
+  $('rzZoneLabel').textContent=isEach?'答题区':'抢答区';
+  $('tagSrc').textContent=q.src||'—';
+  $('qtext').innerHTML=q.q;
+  $('qfeedback').innerHTML='';
+  const initState=isEach?'待作答':'等待抢答';
+  $('blueState').textContent=initState; $('blueState').className='state-pill';
+  $('redState').textContent=initState; $('redState').className='state-pill';
+  $('pauseBtn').textContent='⏸ 暂停';
+  const opts=shuffle(q.o.map((text,i)=>({text,right:i===q.a})));
+  state.opts=opts;
+  ['blueOpts','redOpts'].forEach(id=>{
+    const box=$(id); box.innerHTML='';
+    opts.forEach((o,i)=>{
+      const btn=document.createElement('button'); btn.className='opt';
+      btn.innerHTML=`<span class="key">${'ABCD'[i]}</span><span>${esc(o.text)}</span>`;
+      btn.addEventListener('click',()=>answer(id.startsWith('blue')?'blue':'red',o.right,opts,btn));
+      box.appendChild(btn);
+    });
+  });
+  updateScore(); setRing(state.remaining);
+  $('secNum').textContent=state.remaining;
+  state.timer=setInterval(tick,1000);
+}
+function setRing(t){ $('timerRing').style.strokeDashoffset=String(163.4*(1-t/(Number(data.config.seconds)||5))); }
+function tick(){
+  if(state.paused||state.answered)return;
+  state.remaining--;
+  $('secNum').textContent=Math.max(state.remaining,0);
+  setRing(Math.max(state.remaining,0));
+  if(state.remaining>0&&state.remaining<=3) beep('tick');
+  if(state.remaining<=0) reveal(null);
+}
+function updateScore(){
+  $('blueScore').textContent=state.score.blue;
+  $('redScore').textContent=state.score.red;
+  const max=Math.max(state.queue.length*10,10);
+  $('blueBar').style.width=`${state.score.blue/max*100}%`;
+  $('redBar').style.width=`${state.score.red/max*100}%`;
+}
+function teamBox(team){ return $((team==='blue'?'blue':'red')+'Opts'); }
+function setStatePill(team,text,cls){
+  const el=$(team==='blue'?'blueState':'redState');
+  el.textContent=text; el.className='state-pill'+(cls?' '+cls:'');
+}
+function lockTeamOpts(team,markRight){
+  const box=teamBox(team); if(!box)return;
+  [...box.children].forEach((btn,i)=>{
+    btn.disabled=true;
+    if(state.opts[i]&&state.opts[i].right) btn.classList.add('correct');
+  });
+}
+function answer(team,right,opts,btn){
+  if(state.answered||state.paused||state.picks[team])return;
+  if(state.mode==='each'){ answerEach(team,right,opts,btn); }
+  else{ answerGrab(team,right,opts,btn); }
+}
+/* 队伍抢答：先答对即结束；先答错锁定该队，另一队仍可答，另一队作答后即结束 */
+function answerGrab(team,right,opts,btn){
+  const other=team==='blue'?'red':'blue';
+  if(!state.firstTeam){
+    state.firstTeam=team;
+    state.picks[team]={right,btn};
+    if(right){ reveal(team); return; } // 先答对，立即结算
+    // 先答错：锁定该队，等待另一队
+    btn.classList.add('wrong');
+    lockTeamOpts(team);
+    setStatePill(team,'回答错误 ✕','lose');
+    setStatePill(other,'请作答','warn');
+    $('qfeedback').innerHTML=`<span class="no">${teamName(team)}回答错误</span>，${teamName(other)}仍可作答。`;
+    beep('wrong');
+    return; // 不结算，继续等待另一队
+  }
+  // 另一队作答（先答队此前答错）→ 无论对错都结算
+  state.picks[team]={right,btn};
+  reveal(team);
+}
+/* 各自答题：两队各自作答，先答方给对方 3 秒补答；两队答齐或超时即结束 */
+function answerEach(team,right,opts,btn){
+  const other=team==='blue'?'red':'blue';
+  state.picks[team]={right,btn};
+  btn.disabled=true;
+  if(right) btn.classList.add('correct'); else btn.classList.add('wrong');
+  setStatePill(team,right?'回答正确 ✓':'已作答',right?'win':'');
+  if(state.picks[other]){ reveal(null); return; } // 两队都答齐
+  // 先答方作答 → 给对方 3 秒补答
+  clearInterval(state.timer); clearTimeout(state.timer);
+  state.remaining=3; state.shortTimer=true;
+  $('secNum').textContent=3; setRing(3);
+  setStatePill(other,'请作答（3秒）','warn');
+  $('qfeedback').innerHTML=`${teamName(team)}已作答，${teamName(other)}请在 3 秒内作答。`;
+  state.timer=setInterval(tick,1000);
+}
+function teamName(team){ const cfg=activeCfg(); return team==='blue'?(cfg.blue||'蓝队'):(cfg.red||'红队'); }
+/* 统一结算本题。team=触发结算的队（grab），each 模式按 picks 计分 */
+function reveal(team){
+  state.answered=true; clearInterval(state.timer); clearTimeout(state.timer);
+  const q=state.queue[state.idx], cfg=activeCfg(), bn=cfg.blue, rn=cfg.red;
+  // 结算时两队选项框都禁用并高亮正确答案
+  ['blue','red'].forEach(t=>{
+    const box=teamBox(t);
+    [...box.children].forEach((btn,i)=>{ btn.disabled=true; if(state.opts[i]&&state.opts[i].right) btn.classList.add('correct'); });
+  });
+  // 结算计分：每个作答且正确的队 +10
+  let scoreText=[];
+  ['blue','red'].forEach(t=>{
+    const pick=state.picks[t];
+    if(pick&&pick.right){ state.score[t]+=10; scoreText.push(teamName(t)+' +10'); }
+  });
+  // 标记未作答队状态
+  ['blue','red'].forEach(t=>{
+    if(!state.picks[t]) setStatePill(t,state.shortTimer?'未作答':'未抢答','muted');
+    else if(!state.picks[t].right && !$(t==='blue'?'blueState':'redState').classList.contains('lose'))
+      setStatePill(t,'回答错误 ✕','lose');
+  });
+  // 反馈文案
+  const correctTeams=['blue','red'].filter(t=>state.picks[t]&&state.picks[t].right);
+  if(state.mode==='each'){
+    if(correctTeams.length){
+      $('qfeedback').innerHTML=`<span class="ok">${correctTeams.map(teamName).join('、')}回答正确！</span> ${scoreText.join('，')} ${q.n||''}`;
+      beep('correct');
+    }else{
+      const any=!!state.picks.blue||!!state.picks.red;
+      $('qfeedback').innerHTML=any?`两队均未答对。${q.n||''}`:`时间到，无人作答。${q.n||''}`;
+      beep(any?'wrong':'timeout');
+    }
+  }else{
+    if(team&&state.picks[team]&&state.picks[team].right){
+      $('qfeedback').innerHTML=`<span class="ok">${teamName(team)}抢答成功，+10 分！</span> ${q.n||''}`;
+      beep('correct');
+    }else if(team){
+      $('qfeedback').innerHTML=`<span class="no">${teamName(team)}回答错误</span>${correctTeams.length?`，${teamName(correctTeams[0])}抢答成功 +10`:''}。${q.n||''}`;
+      beep('wrong');
+    }else{
+      $('qfeedback').innerHTML=(state.picks.blue||state.picks.red)?`时间到，无人答对。${q.n||''}`:`时间到，无人抢答。${q.n||''}`;
+      beep('timeout');
+    }
+  }
+  $('secNum').textContent=Math.max(state.remaining,0);
+  updateScore();
+  state.timer=setTimeout(next,2600);
+}
+function next(){
+  clearInterval(state.timer); clearTimeout(state.timer);
+  state.idx++;
+  if(state.idx>=state.queue.length) finish(); else render();
+}
+$('pauseBtn').addEventListener('click',()=>{
+  if(state.answered)return;
+  state.paused=!state.paused;
+  $('pauseBtn').textContent=state.paused?'▶ 继续':'⏸ 暂停';
+  $('qfeedback').innerHTML=state.paused?'<span class="ok">已暂停</span>':'';
+});
+$('nextBtn').addEventListener('click',next);
+$('restartBtn').addEventListener('click',()=>{ state.score={blue:0,red:0};state.idx=0;render(); });
+$('finishBtn').addEventListener('click',finish);
+$('soundBtn').addEventListener('click',()=>{
+  state.sound=!state.sound;
+  $('soundBtn').textContent=state.sound?'🔊 音效':'🔇 音效';
+  if(state.sound){ getAudio(); beep('tick'); }
+});
+$('fullBtn').addEventListener('click',()=>{
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+});
+function finish(){
+  clearInterval(state.timer); clearTimeout(state.timer);
+  const b=state.score.blue,r=state.score.red,cfg=activeCfg(),bn=cfg.blue,rn=cfg.red;
+  const done=Math.min(state.idx+1,state.queue.length);
+  const owner=currentTeacher();
+  data.history.unshift({time:new Date().toLocaleString('zh-CN'),blue:b,red:r,total:state.queue.length,done:done,
+    winner:b===r?'平局':(b>r?bn:rn),owner:owner?owner.account:'',subject:state.subject});
+  if(data.history.length>100) data.history.length=100;
+  saveData();
+  $('rBlue').textContent=b; $('rRed').textContent=r;
+  $('rBlueBar').style.width=`${b/Math.max(state.queue.length*10,10)*100}%`;
+  $('rRedBar').style.width=`${r/Math.max(state.queue.length*10,10)*100}%`;
+  if(b===r){ $('resultTitle').textContent='平 局'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题，双方各得 ${b} 分`; }
+  else{ $('resultTitle').textContent=(b>r?bn:rn)+' 获 胜'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题 · ${bn} ${b} 分 · ${rn} ${r} 分`; }
+  show('result'); refreshSetup();
+}
+$('againBtn').addEventListener('click',()=>$('startBtn').click());
+$('resultBack').addEventListener('click',()=>{ refreshSetup(); show('setup'); });
+
+let editingMember=null;
+let memberMode='sys'; // sys=系统注册（实名），self=自主注册（未实名）
+$('memberSearch').addEventListener('input',renderMembers);
+$('memberSubjectFilter').addEventListener('change',renderMembers);
+$('addMember').addEventListener('click',()=>{
+  resetMemberForm();
+  $('memberMask').classList.remove('hidden');
+  $('mName').focus();
+});
+$('memberMask').addEventListener('click',e=>{ if(e.target===$('memberMask')) resetMemberForm(); });
+function daysLeft(m){
+  if(!m.vipExpire)return null;
+  return Math.max(0,Math.ceil((m.vipExpire-Date.now())/86400000));
+}
+// 账号是否处于禁用：手动禁用，或会员已过期（剩余0天）
+function isAccountDisabled(m){
+  if(m.disabled)return true;
+  const left=daysLeft(m);
+  return left!==null&&left<=0;
+}
+function checkBlock(){
+  const t=currentTeacher();
+  const mask=$('blockMask');
+  if(t&&(t.verified===false||isAccountDisabled(t))){
+    const unverified=t.verified===false;
+    // 区分「手动禁用」与「会员过期」：手动禁用优先
+    const manuallyDisabled=!!t.disabled;
+    const expired=!manuallyDisabled&&daysLeft(t)===0;
+    $('blockTitle').textContent=unverified?'账号未实名':manuallyDisabled?'账号已被禁用':expired?'会员已到期':'账号暂不可用';
+    $('blockReason').textContent=unverified?'账号未实名':manuallyDisabled?'账号已被管理员禁用':expired?'会员已过期':'账号暂不可用';
+    $('blockDesc').textContent=unverified
+      ?'您的账号尚未实名认证，可以登录系统，但暂不能使用系统功能，请联系系统管理员实名认证并开通会员后重试。'
+      :manuallyDisabled
+        ?'您的账号已被管理员禁用。您仍可登录系统，但无法使用系统内的任何功能，请联系管理员解除禁用后重试。'
+        :expired
+          ?'您的会员已到期。您仍可登录系统，但暂不能使用系统功能，请联系系统管理员开通会员后重试。'
+          :'您当前无法使用系统功能，请联系系统管理员。';
+    mask.classList.remove('hidden');
+  }else mask.classList.add('hidden');
+}
+document.addEventListener('click',e=>{ if(e.target&&e.target.id==='blockLogout') $('logoutBtn').click(); });
+function renderMembers(){
+  const selfMode=memberMode==='self';
+  const all=data.members;
+  const kw=($('memberSearch')?.value||'').trim().toLowerCase();
+  const sf=$('memberSubjectFilter')?.value||'';
+  const base=selfMode?all.filter(m=>m.verified===false):all.filter(m=>m.verified!==false);
+  const ms=base.filter(m=>{
+    if(sf&&(m.subject||'语文')!==sf)return false;
+    if(!kw)return true;
+    return [m.name,m.account,m.school,m.phone].some(v=>String(v||'').toLowerCase().includes(kw));
+  });
+  // 按账号统计 PK 次数（管理员为 owner 为空的记录）
+  const pkCount={};
+  (data.history||[]).forEach(h=>{ const k=h.owner||''; pkCount[k]=(pkCount[k]||0)+1; });
+  $('memberListTitle').textContent=selfMode?'自主注册账号（未实名）':'系统注册账号';
+  $('memberHeadActions').classList.toggle('hidden',selfMode);
+  const adminRow=(!selfMode)?`<tr class="admin-row"><td><span class="idx-none">—</span></td><td class="cell-name"><div class="admin-name-wrap">超级管理员<span class="admin-badge">系统内置</span></div></td><td><span class="cell-none">—</span></td><td>—</td><td>—</td><td>${esc(data.config.adminUser||'admin')}</td><td class="cell-pass">${esc(data.config.adminPassPlain||'—')}</td>
+    <td><span class="cell-none">—</span></td><td><span class="cell-none">—</span></td>
+    <td><span class="cell-none">—</span></td>
+    <td>${pkCount['']?`<span class="pk-count">${pkCount['']} 场</span>`:'<span class="cell-none">0 场</span>'}</td>
+    <td><div class="row-actions"><button class="btn sm edit" id="changeAdminPwd">修改密码</button></div></td></tr>`:'';
+  const teacherRows=ms.map((m,i)=>{
+    const cnt=data.bank.filter(q=>q.owner===m.account).length;
+    const passText=m.passPlain?esc(m.pass):(m.pass?'<span class="cell-none">历史加密</span>':'—');
+    const dis=isAccountDisabled(m);
+    const vip=m.vipDays||0;
+    const left=daysLeft(m);
+    const vipText=vip?`<span class="vip-days">${vip} 天</span>`:'<span class="cell-none">未开通</span>';
+    const leftText=left===null?'<span class="cell-none">—</span>':left>0?`<span class="vip-left">${left} 天</span>`:'<span class="vip-expired">已过期</span>';
+    const nameCell=selfMode?'<span class="cell-none">—</span>':esc(m.name||'');
+    const phoneCell=esc(m.phone||'—');
+    const actions=selfMode
+      ?`<div class="row-actions"><button class="btn sm verify" data-id="${esc(m.id)}">实名认证</button><button class="btn sm danger del" data-id="${esc(m.id)}">删除</button></div>`
+      :`<div class="row-actions"><button class="btn sm edit" data-id="${esc(m.id)}">编辑</button><button class="btn sm ${dis?'toggle-enable':'toggle-disable'}" data-id="${esc(m.id)}">${dis?'启用':'禁用'}</button><button class="btn sm danger del" data-id="${esc(m.id)}">删除</button></div>`;
+    const subj=m.subject||'语文';
+    const subjCell=`<span class="subject-tag ${subj==='英语'?'en':'cn'}">${subj}</span>`;
+    return `<tr><td><span class="idx-num">${i+1}</span></td><td class="cell-name">${nameCell}</td><td>${subjCell}</td><td>${esc(m.school||'—')}</td><td>${phoneCell}</td><td>${esc(m.account||'—')}</td><td class="cell-pass">${passText}</td>
+      <td>${vipText}</td><td>${leftText}</td>
+      <td>${cnt?`<button class="btn sm viewBank" data-owner="${esc(m.account)}" title="查看该教师个人题库">${cnt} 题</button>`:'<span class="cell-none">未建立</span>'}</td>
+      <td>${pkCount[m.account]?`<span class="pk-count">${pkCount[m.account]} 场</span>`:'<span class="cell-none">0 场</span>'}</td>
+      <td>${actions}</td></tr>`;
+  }).join('');
+  $('mList').innerHTML=adminRow+(teacherRows||`<tr><td colspan="12" class="empty">${selfMode?'暂无自主注册账号':'暂无系统注册账号，请点击右上角「+ 新增账号」添加'}</td></tr>`);
+  $('mCount').textContent=`共 ${ms.length} 个${selfMode?'自主注册':'系统注册'}账号`;
+  $('mList').querySelectorAll('.viewBank').forEach(b=>b.addEventListener('click',()=>{
+    bankScope='teacher'; bankOwner=b.dataset.owner;
+    setBankExpanded(true); openAdmin('bank'); show('admin');
+    setActiveNav('teacherBank');
+  }));
+  $('mList').querySelectorAll('.edit').forEach(b=>b.addEventListener('click',()=>{
+    const m=ms.find(x=>x.id===b.dataset.id); if(!m)return;
+    editingMember=m.id;
+    $('mName').value=m.name||''; $('mSubject').value=m.subject||'语文'; $('mSchool').value=m.school||''; $('mPhone').value=m.phone||'';
+    $('mAccount').value=m.account||'';
+    $('mPass').type='text'; $('mPass').value=m.passPlain?(m.pass||''):''; $('mPass').required=false;
+    $('mVipDays').value='';
+    $('mVipTotal').value=(m.vipTotal||0)+' 天';
+    $('mVipTotalWrap').style.display='';
+    $('memberFormTitle').textContent='编辑账号'; $('mSubmit').textContent='保存修改';
+    $('memberMask').classList.remove('hidden');
+  }));
+  $('mList').querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{
+    const m=ms.find(x=>x.id===b.dataset.id); if(!m)return;
+    if(!confirm('确认删除账号「'+(m.name||'')+'」？'))return;
+    data.members=all.filter(x=>x.id!==b.dataset.id);
+    saveData(); renderMembers(); toast('账号已删除');
+  }));
+  $('mList').querySelectorAll('.verify').forEach(b=>b.addEventListener('click',()=>{
+    const m=all.find(x=>x.id===b.dataset.id); if(!m)return;
+    if(!confirm('确认通过实名认证？认证后该账号将移入「系统注册」。'))return;
+    m.verified=true;
+    saveData(); renderMembers(); toast('实名认证通过，账号已移入系统注册');
+  }));
+  $('mList').querySelectorAll('.toggle-disable,.toggle-enable').forEach(b=>b.addEventListener('click',()=>{
+    const m=ms.find(x=>x.id===b.dataset.id); if(!m)return;
+    const dis=b.classList.contains('toggle-disable');
+    if(dis&&!confirm('确认禁用账号「'+(m.name||'')+'」？禁用后该账号仍可登录系统，但无法使用系统内的任何功能。'))return;
+    if(!dis&&!m.disabled&&daysLeft(m)===0){ toast('会员已过期，请先为该账号开通会员');return; }
+    m.disabled=dis;
+    saveData(); renderMembers(); toast(dis?'账号已禁用':'账号已启用');
+  }));
+  const chg=$('changeAdminPwd');
+  if(chg) chg.addEventListener('click',()=>{ $('adminPwdForm').reset(); $('adminPwdMask').classList.remove('hidden'); $('apOld').focus(); });
+}
+function resetMemberForm(){
+  editingMember=null; $('memberForm').reset();
+  $('mPass').type='password'; $('mPass').required=true;
+  $('mVipTotalWrap').style.display='none';
+  $('memberFormTitle').textContent='新增账号'; $('mSubmit').textContent='注册';
+  $('memberMask').classList.add('hidden');
+}
+$('apCancel').addEventListener('click',()=>{ $('adminPwdForm').reset(); $('adminPwdMask').classList.add('hidden'); });
+$('adminPwdForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const old=$('apOld').value, np=$('apNew').value, np2=$('apNew2').value;
+  if(hashPass(old)!==data.config.adminPass){ alert('原密码不正确');return; }
+  if(np.length<4){ alert('新密码至少 4 位');return; }
+  if(np!==np2){ alert('两次输入的新密码不一致');return; }
+  data.config.adminPass=hashPass(np);
+  data.config.adminPassPlain=np;
+  const sig=hashPass(data.config.adminUser+'|'+data.config.adminPass);
+  try{
+    sessionStorage.setItem(SESSION_KEY,sig);
+    sessionStorage.setItem(ADMIN_KEY,sig);
+    sessionStorage.removeItem(TEACHER_KEY);
+  }catch(err){}
+  saveData(); $('adminPwdForm').reset(); $('adminPwdMask').classList.add('hidden');
+  toast('超级管理员密码已修改');
+});
+$('memberForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('mName').value.trim(), account=$('mAccount').value.trim(), pass=$('mPass').value;
+  if(!name){ alert('请填写姓名');return; }
+  if(!account){ alert('请填写账号');return; }
+  if(!editingMember&&!pass){ alert('请填写密码');return; }
+  const old=data.members.find(x=>x.id===editingMember)||{};
+  const item={id:editingMember||('m'+Date.now()),name,subject:$('mSubject').value,school:$('mSchool').value.trim(),phone:$('mPhone').value.trim(),
+    account,pass:pass||old.pass||''};
+  if(pass) item.passPlain=true; else if(old.passPlain) item.passPlain=true;
+  if(old.disabled) item.disabled=true;
+  // 注册日期：新增时记录，编辑时保留
+  item.regDate=editingMember?(old.regDate||Date.now()):Date.now();
+  const vipAdd=Number($('mVipDays').value);
+  if(old.vipDays) item.vipDays=old.vipDays;
+  if(old.vipExpire) item.vipExpire=old.vipExpire;
+  if(old.vipTotal) item.vipTotal=old.vipTotal;
+  if(vipAdd>0){
+    // 开通天数：填写数字直接覆盖（决定到期日）
+    item.vipDays=vipAdd;
+    // 累计开通天数：每次开通累加，不受覆盖影响
+    item.vipTotal=(old.vipTotal||0)+vipAdd;
+    // 到期日以注册日期为基准：注册日期 + 开通天数
+    item.vipExpire=item.regDate+item.vipDays*86400000;
+  }
+  if(editingMember){ const i=data.members.findIndex(x=>x.id===editingMember); if(i>=0)data.members[i]=item; }
+  else data.members.push(item);
+  saveData(); resetMemberForm(); renderMembers();
+  if(vipAdd>0) toast(`会员开通天数已设为 ${vipAdd} 天`);
+  else toast(editingMember?'账号信息已更新':'账号注册成功');
+});
+$('mCancel').addEventListener('click',resetMemberForm);
+
+$('togglePass').addEventListener('click',()=>{
+  const show=$('loginPass').type==='password';
+  $('loginPass').type=show?'text':'password';
+  $('togglePass').textContent=show?'隐藏':'显示';
+  $('togglePass').setAttribute('aria-label',show?'隐藏密码':'显示密码');
+});
+$('loginForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const acc=$('loginUser').value.trim(), raw=$('loginPass').value, ph=hashPass(raw);
+  const isAdminLogin=acc===data.config.adminUser && ph===data.config.adminPass;
+  const teacher=isAdminLogin?null:data.members.find(m=>(m.account===acc||(m.phone&&m.phone===acc))&&(m.pass===raw||m.pass===ph));
+  if(!isAdminLogin&&!teacher){ $('loginErr').textContent='账号或密码错误，请联系系统管理员'; return; }
+  const sig=hashPass(data.config.adminUser+'|'+data.config.adminPass);
+  try{
+    sessionStorage.setItem(SESSION_KEY,sig);
+    if(isAdminLogin){ sessionStorage.setItem(ADMIN_KEY,sig); sessionStorage.removeItem(TEACHER_KEY); }
+    else { sessionStorage.removeItem(ADMIN_KEY); sessionStorage.setItem(TEACHER_KEY,acc); }
+  }catch(err){}
+  $('loginErr').textContent=''; $('loginPass').value='';
+  applyCfg(); updateNavByRole();
+  const dest=pendingNav; pendingNav=null;
+  if(dest==='members'){ renderMembers(); show('members'); }
+  else if(isAdmin()){ renderDashboard(); show('dashboard'); }
+  else {
+    refreshSetup(); show('setup');
+    const t=currentTeacher();
+    if(t&&!isAccountDisabled(t)){
+      const left=daysLeft(t);
+      if(left!==null&&left>0&&left<10) setTimeout(()=>toast(`您的会员仅剩 ${left} 天，请联系管理员续费`),600);
+    }
+    checkBlock();
+  }
+});
+/* 自主注册（外部人员，未实名） */
+$('openSelfRegister').addEventListener('click',()=>{ $('selfRegForm').reset(); $('selfRegMask').classList.remove('hidden'); $('srPhone').focus(); });
+$('srCancel').addEventListener('click',()=>$('selfRegMask').classList.add('hidden'));
+$('selfRegMask').addEventListener('click',e=>{ if(e.target===$('selfRegMask')) $('selfRegMask').classList.add('hidden'); });
+$('selfRegForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const phone=$('srPhone').value.trim();
+  if(!/^1[3-9]\d{9}$/.test(phone)){ alert('请输入正确的11位手机号');return; }
+  if(phone===data.config.adminUser||data.members.some(m=>m.account===phone||m.phone===phone)){ alert('该手机号已注册，请更换');return; }
+  const now=Date.now();
+  data.members.push({id:'self'+now,name:phone,account:phone,pass:'123456',passPlain:true,verified:false,school:'',phone,
+    regDate:now,vipDays:3,vipTotal:3,vipExpire:now+3*86400000});
+  saveData(); $('selfRegForm').reset(); $('selfRegMask').classList.add('hidden');
+  alert('注册成功！手机号即登录账号，密码为 123456。您的账号为未实名账号，已赠送 3 天试用会员。');
+  $('loginUser').value=phone; $('loginPass').value='123456';
+});
+$('accountDot').closest('.account-area').addEventListener('click',()=>{
+  if(!isAdmin()&&sessionStorage.getItem(SESSION_KEY)!==hashPass(data.config.adminUser+'|'+data.config.adminPass)) askAdmin(null);
+});
+$('logoutBtn').addEventListener('click',e=>{
+  e.stopPropagation();
+  if(!confirmCfgLeave())return;
+  if(cfgEditing) setCfgEditMode(false);
+  if(!confirm('确认退出登录？'))return;
+  try{ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(ADMIN_KEY); sessionStorage.removeItem(TEACHER_KEY); }catch(e){}
+  pendingNav=null;
+  if(data.config.loginOn){ askAdmin(null); updateAccount(); }
+  else { show('setup'); refreshSetup(); toast('已退出'); }
+  $('blockMask').classList.add('hidden');
+});
+
+function updateTechClock(){
+  const el=$('techClock'); if(!el)return;
+  el.textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+}
+setInterval(updateTechClock,1000); updateTechClock();
+function duesInfo(){
+  return (data.members||[]).map(m=>{
+    const left=daysLeft(m);
+    const self=m.verified===false;
+    let status,cls;
+    if(self){ status='未实名'; cls='self'; }
+    else if(left===null){ status='未开通'; cls=''; }
+    else if(left===0){ status='已过期'; cls='expired'; }
+    else if(left<=10){ status='即将到期'; cls='soon'; }
+    else{ status='有效'; cls='ok'; }
+    return {m,left,self,status,cls,vipTotal:m.vipTotal||0,vipDays:m.vipDays||0};
+  });
+}
+/* 会费数据：明细表 */
+/* 会费数据：数据看板（统计卡 + 分布 + 排行） */
+function renderDuesData(){
+  const ms=data.members||[], info=duesInfo(), recs=data.payRecords||[];
+  const totalDays=info.reduce((s,x)=>s+x.vipTotal,0);
+  const active=info.filter(x=>x.cls==='ok'||x.cls==='soon').length;
+  const soon=info.filter(x=>x.cls==='soon').length;
+  const expired=info.filter(x=>x.cls==='expired').length;
+  const none=info.filter(x=>x.cls===''||x.cls==='self').length;
+  const totalAmount=recs.reduce((s,r)=>s+(Number(r.amount)||0),0);
+  const monthAgo=Date.now()-30*86400000;
+  const monthAmount=recs.filter(r=>(r.time||0)>=monthAgo).reduce((s,r)=>s+(Number(r.amount)||0),0);
+  $('duTotalDays').textContent=totalDays;
+  $('duActive').textContent=active;
+  $('duSoon').textContent=soon;
+  $('duExpired').textContent=expired;
+  $('duTotalAmount').textContent=totalAmount.toFixed(0);
+  $('duPayCount').textContent=recs.length;
+  $('duMonthAmount').textContent=monthAmount.toFixed(0);
+  $('duAccountCount').textContent=ms.length;
+  $('duesDataScope').textContent=`共 ${ms.length} 个教师账号，累计缴费 ${recs.length} 笔`;
+  const dist=[['有效会员',active,'var(--green)'],['即将到期',soon,'var(--red-lt)'],['已过期',expired,'var(--red)'],['未开通/未实名',none,'var(--muted)']];
+  const maxDist=Math.max(1,...dist.map(d=>d[1]));
+  $('duesStatusBars').innerHTML=dist.map(([name,val,color])=>`<div class="bar-row"><span>${name}</span><div class="track"><div class="fill" style="width:${val/maxDist*100}%;background:${color}"></div></div><span class="num">${val}</span></div>`).join('');
+  const rank=[...info].filter(x=>x.vipTotal>0).sort((a,b)=>b.vipTotal-a.vipTotal).slice(0,6);
+  const maxRank=Math.max(1,...rank.map(x=>x.vipTotal));
+  $('duesRankBars').innerHTML=rank.length?rank.map(x=>`<div class="bar-row"><span>${esc(x.self?'自主账号':(x.m.name||x.m.account))}</span><div class="track"><div class="fill" style="width:${x.vipTotal/maxRank*100}%"></div></div><span class="num">${x.vipTotal}天</span></div>`).join(''):'<div class="empty">暂无开通记录</div>';
+}
+/* 会费统计：充值缴纳管理（账号会费 + 缴费记录） */
+function renderDuesStats(){
+  const ms=data.members||[], info=duesInfo(), recs=data.payRecords||[];
+  $('duesScope').textContent=`管理 ${ms.length} 个教师账号的会员充值与缴费记录，共 ${recs.length} 笔记录`;
+  // 账号会费明细
+  const rows=info.map(x=>{
+    const paid=recs.filter(r=>r.account===x.m.account).reduce((s,r)=>s+(Number(r.amount)||0),0);
+    const left=x.left===null?'—':(x.left+' 天');
+    return `<tr><td>${esc(x.m.account||'—')}</td><td>${x.self?'<span class="dues-tag self">自主注册</span>':'<span class="dues-tag sys">系统注册</span>'}</td><td>${x.vipDays||'—'}</td><td>${x.vipTotal||'—'}</td><td>${left}</td><td>${paid?'¥'+paid.toFixed(0):'—'}</td><td><span class="dues-tag ${x.cls||''}">${x.status}</span></td></tr>`;
+  }).join('');
+  $('duesTable').innerHTML=rows||'<tr><td colspan="7" class="empty">暂无教师账号</td></tr>';
+  // 缴费记录
+  const sorted=[...recs].sort((a,b)=>(b.time||0)-(a.time||0));
+  const recRows=sorted.map(r=>`<tr><td>${esc(r.timeText||'—')}</td><td>${esc(r.account||'—')}</td><td>${r.days||0} 天</td><td>¥${(Number(r.amount)||0).toFixed(2)}</td><td>${esc(r.note||'—')}</td><td><button class="btn sm danger delPay" data-id="${esc(r.id)}">删除</button></td></tr>`).join('');
+  $('payRecordsTable').innerHTML=recRows||'<tr><td colspan="6" class="empty">暂无缴费记录，点击右上角「充值缴纳」添加</td></tr>';
+  $('payRecordsTable').querySelectorAll('.delPay').forEach(btn=>btn.addEventListener('click',()=>{
+    if(!confirm('确认删除该缴费记录？注意：删除记录不会扣减已充值的会员天数。'))return;
+    data.payRecords=(data.payRecords||[]).filter(r=>r.id!==btn.dataset.id);
+    saveData(); renderDuesStats(); toast('缴费记录已删除');
+  }));
+}
+/* 充值缴纳逻辑 */
+$('openRecharge').addEventListener('click',()=>{
+  const sel=$('rcAccount');
+  sel.innerHTML=(data.members||[]).map(m=>`<option value="${esc(m.account)}">${esc(m.account)}${m.name&&m.name!==m.account?'（'+esc(m.name)+'）':''}</option>`).join('');
+  if(!sel.options.length){ toast('请先添加教师账号');return; }
+  $('rechargeForm').reset(); $('rechargeMask').classList.remove('hidden'); $('rcDays').focus();
+});
+$('rcCancel').addEventListener('click',()=>$('rechargeMask').classList.add('hidden'));
+$('rechargeMask').addEventListener('click',e=>{ if(e.target===$('rechargeMask')) $('rechargeMask').classList.add('hidden'); });
+$('rechargeForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const account=$('rcAccount').value, days=Number($('rcDays').value), amount=Number($('rcAmount').value), note=$('rcNote').value.trim();
+  if(!account){ alert('请选择账号');return; }
+  if(!Number.isInteger(days)||days<1){ alert('充值天数需为不小于 1 的整数');return; }
+  if(!Number.isFinite(amount)||amount<0){ alert('缴纳金额需为不小于 0 的数字');return; }
+  const m=(data.members||[]).find(x=>x.account===account); if(!m){ alert('账号不存在');return; }
+  // 更新会员天数与到期日
+  const now=Date.now();
+  const base=Math.max(m.vipExpire||0,now);
+  m.vipTotal=(m.vipTotal||0)+days;
+  m.vipDays=(m.vipDays||0)+days;
+  m.vipExpire=base+days*86400000;
+  m.regDate=m.regDate||now;
+  // 记录缴费
+  if(!Array.isArray(data.payRecords)) data.payRecords=[];
+  data.payRecords.push({id:'pay'+now+Math.random().toString(36).slice(2,6),account,days,amount,note,time:now,timeText:new Date(now).toLocaleString('zh-CN')});
+  saveData(); $('rechargeForm').reset(); $('rechargeMask').classList.add('hidden');
+  renderDuesStats(); toast(`充值成功：${account} +${days} 天，缴费 ¥${amount.toFixed(2)}`);
+});
+function renderDashboard(){
+  const t=currentTeacher();
+  const bank=t?data.bank.filter(q=>!q.owner||q.owner===t.account):data.bank;
+  // 系统题库 + 教师题库真实数据，按题干去重（相同题干只计 1 遍）
+  const uniqBank=[], seenQ=new Set();
+  bank.forEach(q=>{
+    const key=(q.q||'').replace(/\s+/g,'').trim();
+    if(!key||seenQ.has(key))return;
+    seenQ.add(key); uniqBank.push(q);
+  });
+  const hist=historyScope();
+  $('dashHello').textContent=t?`您好，${t.name||'教师'}`:'您好，管理员';
+  $('dashScope').textContent=t?'当前展示您可用的题目与本人战绩':'当前展示全系统的题库与战绩';
+  $('dashBadge').textContent=t?'教师账号':'超级管理员';
+  $('dMemberCount').textContent=data.members.length;
+  $('dTotal').textContent=uniqBank.length;
+  $('dPlays').textContent=hist.length;
+  $('dScore').textContent=hist.reduce((s,h)=>s+(h.blue||0)+(h.red||0),0);
+  const maxOf=(keys,get)=>Math.max(1,...keys.map(get));
+  const bars=(el,keys,get)=>{
+    const max=maxOf(keys,get);
+    el.innerHTML=keys.map(k=>{
+      const n=get(k);
+      return `<div class="bar-row"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${n/max*100}%"></div></div><span class="num">${n}</span></div>`;
+    }).join('');
+  };
+  bars($('dTypeBars'),TYPES,k=>uniqBank.filter(q=>q.t===k).length);
+  bars($('dBookBars'),BOOKS,k=>uniqBank.filter(q=>q.b===k).length);
+  const cfg=activeCfg(), bn=cfg.blue, rn=cfg.red;
+  const blue=hist.filter(h=>h.winner===bn).length, red=hist.filter(h=>h.winner===rn).length;
+  const draw=hist.filter(h=>h.winner==='平局').length;
+  $('dBlueLabel').textContent=bn+' 胜';
+  $('dRedLabel').textContent=rn+' 胜';
+  $('dBlueWin').textContent=blue;
+  $('dDraw').textContent=draw;
+  $('dRedWin').textContent=red;
+  const decided=blue+red; // 分出胜负的场次
+  const rate=decided?Math.round(blue/decided*100):0;
+  $('dWinRate').textContent=rate+'%';
+  $('dWinRateLabel').textContent=bn+'胜率';
+}
+
+/* ---------- 管理后台 ---------- */
+const PAGE_TITLES={members:'注册账号',sysMember:'系统注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录'};
+function setBankExpanded(open){
+  $('bankSub').classList.toggle('hidden',!open);
+  $('bankParent').classList.toggle('open',open);
+}
+function setAdminTitle(txt){
+  if($('adminTitle')) $('adminTitle').textContent=txt;
+}
+$('sideNav').addEventListener('click',e=>{
+  const b=e.target.closest('.menu-item'); if(!b)return;
+  const k=b.dataset.nav;
+  if(!confirmCfgLeave())return;
+  if(cfgEditing) setCfgEditMode(false);
+  if(!views.battle.classList.contains('hidden')&&k!=='battle'){
+    clearInterval(state.timer); clearTimeout(state.timer); state.answered=true;
+  }
+  if(k==='members'){
+    setMemberExpanded($('memberSub').classList.contains('hidden'));
+  }
+  else if(k==='sysMember'||k==='selfMember'){
+    if(!isAdmin()){ askAdmin(k); return; }
+    setMemberExpanded(true);
+    memberMode=k==='selfMember'?'self':'sys';
+    renderMembers(); show('members');
+    setActiveNav(k);
+  }
+  else if(k==='dashboard'){
+    if(!isAdmin()){ toast('数据看板仅对超级管理员开放'); return; }
+    renderDashboard(); show('dashboard');
+  }
+  else if(k==='dues'){
+    setDuesExpanded($('duesSub').classList.contains('hidden'));
+  }
+  else if(k==='duesData'||k==='duesStats'){
+    if(!isAdmin()){ toast('会费管理仅对超级管理员开放'); return; }
+    setDuesExpanded(true);
+    if(k==='duesData'){ renderDuesData(); show('duesData'); }
+    else{ renderDuesStats(); show('duesStats'); }
+  }
+  else if(k==='home'){ switchSubject('chinese'); refreshSetup(); show('setup'); }
+  else if(k==='english'){ switchSubject('english'); refreshSetup(); show('setup'); }
+  else if(k==='bank'){
+    setBankExpanded($('bankSub').classList.contains('hidden'));
+  }
+  else if(k==='sysBank'||k==='teacherBank'){
+    setBankExpanded(true);
+    bankScope=k==='teacherBank'?'teacher':'sys'; bankOwner=null;
+    openAdmin('bank'); show('admin');
+    setActiveNav(k); setAdminTitle(PAGE_TITLES[k]);
+  }
+  else { openAdmin(k); show('admin'); }
+});
+function openAdmin(tab){
+  ['bank','history'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==tab));
+  setAdminTitle(PAGE_TITLES[tab]||'管理');
+  setActiveNav(tab);
+  if(tab==='bank') renderBank();
+  if(tab==='history') renderHistory();
+}
+function setActiveNav(key,title){
+  document.querySelectorAll('#sideNav .menu-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===key));
+  $('pageTitle').textContent=title||PAGE_TITLES[key]||'语文PK';
+}
+
+[...TYPES,...EN_TYPES].forEach(t=>{
+  [ $('fType'), $('filterType') ].forEach(sel=>{ const o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o); });
+});
+[...BOOKS,...EN_GRADES].forEach(b=>{
+  [ $('fBook'), $('filterBook') ].forEach(sel=>{ const o=document.createElement('option');o.value=b;o.textContent=b;sel.appendChild(o); });
+});
+
+let bankScope='sys', bankOwner=null;
+function isSystemQ(q){ return !q.owner; }
+function renderBank(){
+  const kw=$('qSearch').value.trim().toLowerCase();
+  const ft=$('filterType').value, fb=$('filterBook').value;
+  const t=currentTeacher();
+  const list=data.bank.filter(q=>
+    (bankScope==='sys'?isSystemQ(q):!isSystemQ(q)&&(bankOwner?q.owner===bankOwner:(!t||q.owner===t.account)))&&
+    (!ft||q.t===ft)&&(!fb||q.b===fb)&&
+    (!kw||[q.q,q.src,q.n,...(q.o||[])].join(' ').toLowerCase().includes(kw))
+  );
+  const canEdit=bankScope==='teacher'||!t;
+  const showOwner=!t&&bankScope==='teacher';
+  $('qOwnerTh').classList.toggle('hidden',!showOwner);
+  $('bankActions').classList.toggle('hidden',!!t&&bankScope==='sys');
+  let title,subtitle;
+  if(bankScope==='sys'){ title='系统题库'; subtitle='系统共享题目，供所有账号出题使用'; }
+  else if(bankOwner){ const m=data.members.find(x=>x.account===bankOwner); title=(m?m.name:bankOwner)+'的个人题库'; subtitle='该教师账号下的专属题目'; }
+  else if(t){ title='我的题库'; subtitle='我创建的专属题目'; }
+  else{ title='教师题库'; subtitle='各教师账号的个人题库'; }
+  $('bankTitle').textContent=title; $('bankSubtitle').textContent=subtitle;
+  const typeCount=new Set(list.map(q=>q.t)).size;
+  const scopedTotal=data.bank.filter(q=>bankScope==='sys'?isSystemQ(q):!isSystemQ(q)&&(bankOwner?q.owner===bankOwner:(!t||q.owner===t.account))).length;
+  $('bankStats').innerHTML=`<div class="bs"><b>${scopedTotal}</b><span>本题库题目</span></div>
+    <div class="bs"><b>${typeCount}</b><span>涉及题型</span></div>
+    <div class="bs"><b>${list.length}</b><span>当前显示</span></div>
+    <div class="bs"><b>${canEdit?'可编辑':'只读'}</b><span>当前权限</span></div>`;
+  $('qList').innerHTML=list.length?list.map(q=>{
+    let acts='';
+    if(canEdit) acts+=`<button class="btn sm edit" data-id="${esc(q.id)}">编辑</button><button class="btn sm danger del" data-id="${esc(q.id)}">删除</button>`;
+    if(t&&bankScope==='sys') acts+=`<button class="btn sm copyMine" data-id="${esc(q.id)}" title="复制到我的个人题库">＋ 加入我的题库</button>`;
+    if(showOwner) acts+=`<button class="btn sm adopt" data-id="${esc(q.id)}" title="复制纳入系统题库">＋ 纳入系统</button>`;
+    return `<tr>
+      <td><span class="pill">${esc(q.t)}</span></td>
+      <td><span class="pill g">${esc(q.b)}</span></td>
+      <td class="qcell">${esc(String(q.q||'').replace(/<[^>]+>/g,'')).replace(/\n/g,' ')}</td>
+      <td class="qsrc">${esc(q.src||'')}</td>
+      ${showOwner?`<td><span class="pill teacher">${esc((data.members.find(m=>m.account===q.owner)||{}).name||q.owner||'')}</span></td>`:''}
+      <td><div class="row-actions">${acts||'<span class="tag">只读</span>'}</div></td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="${showOwner?6:5}" class="empty">${kw||ft||fb?'没有匹配的题目，请调整筛选条件':bankScope==='sys'?'系统题库暂无题目':'暂无教师题目，教师创建后将显示在这里'}</td></tr>`;
+  $('qCount').textContent=`显示 ${list.length} 题 / 共 ${data.bank.length} 题`;
+  $('qList').querySelectorAll('.edit').forEach(b=>b.addEventListener('click',()=>editQuestion(b.dataset.id)));
+  $('qList').querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{
+    const q=data.bank.find(x=>x.id===b.dataset.id);
+    if(!q||!confirm('确认删除这道题？\n\n'+q.q.replace(/<[^>]+>/g,'').slice(0,60)))return;
+    data.bank=data.bank.filter(x=>x.id!==b.dataset.id);
+    saveData(); renderBank(); refreshSetup(); toast('题目已删除');
+  }));
+  $('qList').querySelectorAll('.adopt').forEach(b=>b.addEventListener('click',()=>{
+    const q=data.bank.find(x=>x.id===b.dataset.id); if(!q)return;
+    if(!confirm('将该题复制纳入系统题库？教师个人题库中的原题将保留。'))return;
+    data.bank.push({...q,id:'adopt'+Date.now(),owner:undefined});
+    delete data.bank[data.bank.length-1].owner;
+    saveData(); refreshSetup(); toast('已纳入系统题库');
+  }));
+  $('qList').querySelectorAll('.copyMine').forEach(b=>b.addEventListener('click',()=>{
+    const q=data.bank.find(x=>x.id===b.dataset.id); if(!q||!t)return;
+    const dup=data.bank.some(x=>x.owner===t.account&&x.t===q.t&&x.b===q.b&&x.src===q.src&&x.q===q.q);
+    if(dup){ toast('该题已在你的个人题库中');return; }
+    data.bank.push({...q,id:'mine'+Date.now(),owner:t.account});
+    saveData(); refreshSetup(); toast('已加入我的题库');
+  }));
+}
+$('qSearch').addEventListener('input',renderBank);
+$('filterType').addEventListener('change',renderBank);
+$('filterBook').addEventListener('change',renderBank);
+
+let editingId=null;
+function editQuestion(id){
+  const q=data.bank.find(x=>x.id===id); if(!q)return;
+  editingId=id;
+  $('formTitle').textContent='编辑题目';
+  $('fType').value=q.t; $('fBook').value=q.b; $('fSrc').value=q.src||'';
+  $('fAns').value=String(q.a); $('fQ').value=q.q;
+  ['fA','fB','fC','fD'].forEach((k,i)=>$(k).value=q.o[i]||'');
+  $('fNote').value=q.n||'';
+  $('qForm').classList.remove('hidden');
+  $('qForm').scrollIntoView({behavior:'smooth',block:'center'});
+}
+$('addQ').addEventListener('click',()=>{
+  editingId=null; $('qForm').reset();
+  $('formTitle').textContent='新增题目';
+  $('fAns').value='0'; $('fType').value=TYPES[0]; $('fBook').value=BOOKS[0];
+  $('qForm').classList.remove('hidden');
+  $('qForm').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('cancelForm').addEventListener('click',()=>$('qForm').classList.add('hidden'));
+
+/* 批量导入题目 */
+const IMPORT_COLS=['题型','册次','出处','题干','选项A','选项B','选项C','选项D','答案','备注'];
+function parseCSV(text){
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'){ if(quoted&&text[i+1]==='"'){cell+='"';i++;} else quoted=!quoted; }
+    else if(c===','&&!quoted){ row.push(cell);cell=''; }
+    else if((c==='\n'||c==='\r')&&!quoted){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(cell);rows.push(row);row=[];cell=''; }
+    else cell+=c;
+  }
+  row.push(cell); rows.push(row);
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function parseImport(text){
+  if(/<table[\s>]/i.test(text)){
+    const doc=new DOMParser().parseFromString(text,'text/html');
+    const rows=[...doc.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('td,th')].map(c=>c.textContent.trim()));
+    const valid=rows.filter(r=>r.length&&r.some(x=>x));
+    if(valid.length&&valid[0][0]==='题型') valid.shift();
+    return valid.map(r=>{
+      const c=Array.from({length:10},(_,i)=>r[i]||'');
+      const a='ABCD'.indexOf((c[8]||'A').toUpperCase());
+      return {t:c[0]||TYPES[0],b:c[1]||BOOKS[0],src:c[2]||'',q:c[3]||'',o:[c[4]||'',c[5]||'',c[6]||'',c[7]||''],a:a<0?0:a,n:c[9]||''};
+    }).filter(q=>q.q&&q.o.every(x=>x));
+  }
+  const rows=parseCSV(text.includes('\t')?text.replace(/\t/g,','):text);
+  if(rows.length&&rows[0][0].trim()==='题型') rows.shift();
+  return rows.map(r=>{
+    const c=r.map(x=>(x||'').trim());
+    const a='ABCD'.indexOf((c[8]||'A').toUpperCase());
+    return {t:c[0]||TYPES[0],b:c[1]||BOOKS[0],src:c[2]||'',q:c[3]||'',o:[c[4]||'',c[5]||'',c[6]||'',c[7]||''],a:a<0?0:a,n:c[9]||''};
+  }).filter(q=>q.q&&q.o.every(x=>x));
+}
+function refreshImportStatus(){
+  const n=parseImport($('importPaste').value).length;
+  $('importStatus').textContent=n?`已识别 ${n} 道题目。`:'尚未识别到内容。';
+}
+$('importQ').addEventListener('click',()=>{
+  $('importPaste').value=''; $('importStatus').textContent='尚未识别到内容。';
+  $('importMask').classList.remove('hidden');
+});
+$('importCancel').addEventListener('click',()=>$('importMask').classList.add('hidden'));
+$('importMask').addEventListener('click',e=>{ if(e.target===$('importMask')) $('importMask').classList.add('hidden'); });
+$('tplBtn').addEventListener('click',()=>{
+  const sample=[TYPES[0],BOOKS[0],'《鸿门宴》','沛公军霸上。句中加点词的意思是：','驻军','军队','军营','统率','A','名词作动词，驻扎。'];
+  const cell=s=>`<td>${esc(s)}</td>`;
+  const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">'
+    +'<tr>'+IMPORT_COLS.map(c=>`<th>${c}</th>`).join('')+'</tr>'
+    +'<tr>'+sample.map(cell).join('')+'</tr></table></body></html>';
+  const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='题库导入模板.xls'; a.click(); URL.revokeObjectURL(a.href);
+});
+$('pickFileBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ $('importPaste').value=r.result; refreshImportStatus(); };
+  r.readAsText(f,'UTF-8'); e.target.value='';
+});
+$('clearPasteBtn').addEventListener('click',()=>{ $('importPaste').value=''; refreshImportStatus(); });
+$('importPaste').addEventListener('input',refreshImportStatus);
+$('importStart').addEventListener('click',()=>{
+  const list=parseImport($('importPaste').value);
+  if(!list.length){ alert('未识别到有效题目，请检查粘贴内容或选择文件。');return; }
+  const t=currentTeacher();
+  if(t){
+    list.forEach(q=>data.bank.push({...q,id:'imp'+Date.now()+'_'+data.bank.length,owner:t.account}));
+  }else{
+    const mode=document.querySelector('input[name="importMode"]:checked').value;
+    const bank=mode==='overwrite'?[]:data.bank.slice();
+    list.forEach(q=>bank.push({...q,id:'imp'+Date.now()+'_'+bank.length}));
+    data.bank=bank;
+  }
+  saveData(); refreshSetup(); renderBank();
+  $('importMask').classList.add('hidden');
+  toast(`已导入 ${list.length} 道题目${t?'到个人题库':''}`);
+});
+/* 批量导入账号 */
+const MEMBER_IMPORT_COLS=['姓名','学校','手机号','账号','密码','会员天数'];
+function parseMemberImport(text){
+  let rows;
+  if(/<table[\s>]/i.test(text)){
+    const doc=new DOMParser().parseFromString(text,'text/html');
+    rows=[...doc.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('td,th')].map(c=>c.textContent.trim()));
+    const valid=rows.filter(r=>r.length&&r.some(x=>x));
+    if(valid.length&&valid[0][0]==='姓名') valid.shift();
+    rows=valid;
+  }else{
+    rows=parseCSV(text.includes('\t')?text.replace(/\t/g,','):text);
+    if(rows.length&&rows[0][0].trim()==='姓名') rows.shift();
+  }
+  return rows.map(r=>{
+    const c=Array.from({length:6},(_,i)=>(r[i]||'').toString().trim());
+    return {name:c[0],school:c[1],phone:c[2],account:c[3],pass:c[4],vipDays:Number(c[5])||0};
+  }).filter(m=>m.name&&m.account&&m.pass);
+}
+function refreshMemberImportStatus(){
+  const list=parseMemberImport($('memberImportPaste').value);
+  const dup=list.filter(m=>data.members.some(x=>x.account===m.account)||m.account===data.config.adminUser).length;
+  const ok=list.length-dup;
+  $('memberImportStatus').textContent=list.length
+    ?`已识别 ${list.length} 个账号，其中 ${ok} 个可导入${dup?`，${dup} 个账号已存在将跳过`:''}。`
+    :'尚未识别到内容。';
+}
+$('importMember').addEventListener('click',()=>{
+  $('memberImportPaste').value=''; refreshMemberImportStatus();
+  $('memberImportMask').classList.remove('hidden');
+});
+$('memberImportCancel').addEventListener('click',()=>$('memberImportMask').classList.add('hidden'));
+$('memberImportMask').addEventListener('click',e=>{ if(e.target===$('memberImportMask')) $('memberImportMask').classList.add('hidden'); });
+$('memberTplBtn').addEventListener('click',()=>{
+  const sample=['王老师','示例中学','13800000000','wang','tea123','30'];
+  const cell=s=>`<td>${esc(s)}</td>`;
+  const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">'
+    +'<tr>'+MEMBER_IMPORT_COLS.map(c=>`<th>${c}</th>`).join('')+'</tr>'
+    +'<tr>'+sample.map(cell).join('')+'</tr></table></body></html>';
+  const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='账号导入模板.xls'; a.click(); URL.revokeObjectURL(a.href);
+});
+$('memberPickFileBtn').addEventListener('click',()=>$('memberImportFile').click());
+$('memberImportFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ $('memberImportPaste').value=r.result; refreshMemberImportStatus(); };
+  r.readAsText(f,'UTF-8'); e.target.value='';
+});
+$('memberClearPasteBtn').addEventListener('click',()=>{ $('memberImportPaste').value=''; refreshMemberImportStatus(); });
+$('memberImportPaste').addEventListener('input',refreshMemberImportStatus);
+$('memberImportStart').addEventListener('click',()=>{
+  const list=parseMemberImport($('memberImportPaste').value);
+  if(!list.length){ alert('未识别到有效账号，请检查粘贴内容或选择文件。');return; }
+  const now=Date.now(); let added=0, skipped=0;
+  list.forEach((m,i)=>{
+    if(data.members.some(x=>x.account===m.account)||m.account===data.config.adminUser){ skipped++;return; }
+    const item={id:'imp'+now+'_'+i,name:m.name,school:m.school,phone:m.phone,account:m.account,
+      pass:m.pass,passPlain:true,regDate:now,vipDays:m.vipDays,vipTotal:m.vipDays};
+    if(m.vipDays>0) item.vipExpire=now+m.vipDays*86400000;
+    data.members.push(item); added++;
+  });
+  saveData(); renderMembers();
+  $('memberImportMask').classList.add('hidden');
+  toast(`已导入 ${added} 个账号${skipped?`，跳过 ${skipped} 个已存在账号`:''}`);
+});
+$('qForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=currentTeacher();
+  const qType=$('fType').value;
+  const item={
+    id:editingId||('q'+Date.now()),
+    t:qType, b:$('fBook').value, src:$('fSrc').value.trim(),
+    a:Number($('fAns').value), q:$('fQ').value.trim(),
+    o:['fA','fB','fC','fD'].map(k=>$(k).value.trim()),
+    n:$('fNote').value.trim(),
+    subject:EN_TYPES.includes(qType)?'english':'chinese'
+  };
+  if(editingId){ const old=data.bank.find(x=>x.id===editingId); if(old&&old.owner)item.owner=old.owner; }
+  else if(t) item.owner=t.account;
+  if(item.o.some(x=>!x)){ alert('四个选项都必须填写');return; }
+  if(editingId){ const i=data.bank.findIndex(x=>x.id===editingId); if(i>=0)data.bank[i]=item; }
+  else data.bank.push(item);
+  saveData(); $('qForm').classList.add('hidden'); renderBank(); refreshSetup();
+  toast(editingId?'题目已更新':'题目已添加');
+});
+
+function fillCfg(){
+  const cfg=activeCfg(), t=currentTeacher();
+  $('cfgBlue').value=cfg.blue;
+  $('cfgRed').value=cfg.red;
+  $('cfgSec').value=cfg.seconds;
+  $('cfgCount').value=cfg.count;
+  const mode=cfg.mode||'grab';
+  document.querySelectorAll('input[name="cfgMode"]').forEach(r=>{ r.checked=r.value===mode; });
+  updateCountHint();
+  $('cfgNote').textContent=t?'当前为你的个人比赛设置，仅对你账号生效，不受系统设置影响。':'系统全局设置，保存在本机浏览器中。阵营名称会同步到对战页与结算页。';
+}
+function updateCountHint(){
+  const n=Number($('cfgCount').value), total=pool().length;
+  const input=$('cfgCount'), hint=$('cfgCountHint');
+  input.max=Math.max(total,1);
+  if(!n||n<1){ hint.textContent=`当前可选 ${total} 题`;hint.className='field-hint'; }
+  else if(n>total){ hint.textContent=`不能超过可选题目 ${total} 题`;hint.className='field-hint bad'; }
+  else{ hint.textContent=`可用 ${total} 题`;hint.className='field-hint'; }
+}
+$('cfgCount').addEventListener('input',updateCountHint);
+let cfgEditing=false;
+function setCfgEditMode(on){
+  cfgEditing=on;
+  ['cfgBlue','cfgRed','cfgSec','cfgCount'].forEach(id=>{ $(id).disabled=!on; });
+  document.querySelectorAll('input[name="cfgMode"]').forEach(r=>{ r.disabled=!on; });
+  $('saveCfg').textContent=on?'保 存':'编 辑';
+  const tip=$('cfgEditTip');
+  tip.textContent=on?'编辑中，修改后请点击「保存」':'只读保护中，点击编辑可修改';
+  tip.classList.toggle('editing',on);
+  if(!on) fillCfg();
+}
+// 离开前检查：处于编辑态且未保存则提醒
+function confirmCfgLeave(){
+  if(!cfgEditing)return true;
+  return confirm('比赛设置处于编辑状态且尚未保存。\n\n点击「确定」放弃修改并离开，点击「取消」返回继续编辑并保存。');
+}
+$('saveCfg').addEventListener('click',()=>{
+  if(!cfgEditing){ setCfgEditMode(true); $('cfgBlue').focus(); return; }
+  const sec=Number($('cfgSec').value);
+  if(!Number.isInteger(sec)||sec<3||sec>60){ alert('倒计时需为 3 到 60 之间的整数');return; }
+  const cnt=Number($('cfgCount').value);
+  if(!Number.isInteger(cnt)||cnt<1){ alert('出题题量需为不小于 1 的整数');return; }
+  if(cnt>pool().length){ alert(`出题题量不能超过当前可选题目数（${pool().length} 题）`);return; }
+  const modeSel=document.querySelector('input[name="cfgMode"]:checked');
+  const vals={blue:$('cfgBlue').value.trim()||'蓝队',red:$('cfgRed').value.trim()||'红队',seconds:sec,count:cnt,mode:modeSel?modeSel.value:'grab'};
+  const t=currentTeacher();
+  if(t){ data.teacherCfg[t.account]={...vals}; }
+  else{ data.config={...data.config,...vals}; }
+  saveData(); applyCfg(); invalidate(['seconds','count']); refreshSetup();
+  setCfgEditMode(false);
+  toast(t?'个人比赛设置已保存':'设置已保存');
+});
+window.addEventListener('beforeunload',e=>{ if(cfgEditing){ e.preventDefault(); e.returnValue=''; } });
+
+function historyScope(){
+  const t=currentTeacher();
+  return t?data.history.filter(h=>h.owner===t.account):data.history;
+}
+function renderHistory(){
+  const t=currentTeacher(), list=historyScope();
+  const accOf=h=>h.owner||'管理员';
+  const nameOf=acc=>{
+    if(acc==='管理员')return '管理员';
+    const m=(data.members||[]).find(x=>x.account===acc);
+    return m&&m.name&&m.name!==acc?`${m.name}（${acc}）`:acc;
+  };
+  // 账号列：管理员显示全部，教师为自己的
+  $('hList').innerHTML=list.length?list.map(h=>{
+    const w=h.winner||'—';
+    const cls=w==='平局'?'draw':(h.blue>h.red?'win':'lose');
+    return `<tr>
+      <td class="h-time">${esc(h.time)}</td>
+      <td>${esc(t?nameOf(t.account):nameOf(accOf(h)))}</td>
+      <td><span class="h-result ${cls}">${esc(w)}</span></td>
+      <td class="h-score">${h.blue} <i>:</i> ${h.red}</td>
+      <td class="h-count">${h.done} / ${h.total}</td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="5" class="empty">暂无战绩记录</td></tr>';
+  $('hCount').textContent=`共 ${list.length} 场`;
+}
+$('clearHistory').addEventListener('click',()=>{
+  const t=currentTeacher(), list=historyScope();
+  if(!list.length){ toast('暂无记录');return; }
+  if(!confirm(t?'确认清空你的全部战绩记录？':'确认清空全部战绩记录？'))return;
+  if(t) data.history=data.history.filter(h=>h.owner!==t.account);
+  else data.history=[];
+  saveData(); renderHistory(); refreshSetup(); toast('记录已清空');
+});
+
+applyCfg(); syncLessons(); syncBookChips(); updateAccount(); updateTypeCounts(); updateNavByRole(); checkBlock();
+if(!isLoggedIn()){ document.querySelector('.login-card p').textContent='请输入管理员账号与密码'; $('loginMask').classList.remove('hidden'); $('loginUser').focus(); }
+else if(!restoreView()){
+  if(isAdmin()){ renderDashboard(); show('dashboard'); }
+  else { refreshSetup(); show('setup'); }
+}
+</script>
+</body>
+</html>
