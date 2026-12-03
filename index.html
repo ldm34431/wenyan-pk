@@ -498,6 +498,30 @@
   #dashboard .tech-hero p { font-size:11px; }
   #dashboard .tech-clock { margin-top:6px;font-size:18px; }
   #dashboard .tech-clock-label { font-size:8px;margin-top:2px; }
+  /* 超管决策看板 - 科技感 */
+  .dash-kpi-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px; }
+  .kpi-card { position:relative;overflow:hidden;display:flex;align-items:center;gap:13px;padding:15px 17px;border-radius:12px;border:1px solid rgba(90,220,190,.22);background:linear-gradient(145deg,rgba(18,36,58,.94),rgba(16,44,42,.9));color:#e8f4ef;box-shadow:0 6px 20px rgba(12,40,42,.18);transition:transform .2s,border-color .2s; }
+  .kpi-card:hover { transform:translateY(-2px);border-color:rgba(94,224,176,.5); }
+  .kpi-card::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#5ee0b0,#2e9e7b);box-shadow:0 0 12px rgba(94,224,176,.6); }
+  .kpi-ico { flex:0 0 42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:rgba(94,224,176,.12);border:1px solid rgba(94,224,176,.25); }
+  .kpi-body { display:flex;flex-direction:column;gap:1px;min-width:0; }
+  .kpi-body span { font-size:11px;color:#9fc8b8;letter-spacing:.5px; }
+  .kpi-body b { font-size:25px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.15;color:#eafff8;text-shadow:0 0 14px rgba(120,230,200,.3); }
+  .kpi-body small { font-size:10px;color:#6f9c8c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+  .kpi-glow { position:absolute;right:-25px;bottom:-30px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(94,224,176,.12),transparent 70%);pointer-events:none; }
+  .kpi-bank::before { background:linear-gradient(180deg,#5b9df0,#2f6fc0);box-shadow:0 0 12px rgba(91,157,240,.6); }
+  .kpi-bank .kpi-ico { background:rgba(91,157,240,.14);border-color:rgba(91,157,240,.3); }
+  .kpi-battle::before { background:linear-gradient(180deg,#e8c87a,#a8842e);box-shadow:0 0 12px rgba(232,200,122,.6); }
+  .kpi-battle .kpi-ico { background:rgba(232,200,122,.14);border-color:rgba(232,200,122,.3); }
+  .kpi-revenue::before { background:linear-gradient(180deg,#b57fe0,#7a4fb0);box-shadow:0 0 12px rgba(181,127,224,.6); }
+  .kpi-revenue .kpi-ico { background:rgba(181,127,224,.14);border-color:rgba(181,127,224,.3); }
+  .dual-wrap { display:flex;align-items:center;gap:14px;flex-wrap:wrap; }
+  .dual-wrap .donut-wrap { flex:0 0 118px; }
+  .dual-wrap .chart-legend { flex:1;min-width:110px; }
+  .trend-card { grid-column:1 / -1; }
+  .trend-wrap { width:100%;height:100px; }
+  .trend-svg { width:100%;height:100%;overflow:visible; }
+  .trend-labels { display:flex;justify-content:space-between;margin-top:2px;font-size:10px;color:var(--muted);font-family:ui-monospace,monospace; }
   #dashboard .stat-grid.dash-stats { grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px; }
   #dashboard .tech-stat { padding:9px 12px; }
   #dashboard .tech-stat-top { margin-bottom:3px; }
@@ -837,48 +861,93 @@
   <!-- 数据看板 -->
   <section id="dashboard" class="hidden">
     <div class="ad-banner" id="dashAdBanner"></div>
-    <div class="stat-grid tech-stats dash-stats">
-      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">♙</span><span class="tech-stat-tag" id="dMemberTag">账号</span></div><b id="dMemberCount">0</b><span id="dMemberLabel">注册账号数</span></div>
-      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">▤</span><span class="tech-stat-tag">题库</span></div><b id="dTotal">0</b><span>可用题目</span></div>
-      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">⚡</span><span class="tech-stat-tag">对战</span></div><b id="dPlays">0</b><span>对战场次</span></div>
-      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">◆</span><span class="tech-stat-tag">得分</span></div><b id="dScore">0</b><span>累计得分</span></div>
+
+    <!-- 超级管理员：系统运营决策看板 -->
+    <div id="dashSuper">
+      <div class="dash-kpi-grid">
+        <div class="kpi-card kpi-accounts"><div class="kpi-ico">♙</div><div class="kpi-body"><span>注册账号</span><b id="sAccCount">0</b><small id="sAccSub">认定 0 · 自主 0</small></div><div class="kpi-glow"></div></div>
+        <div class="kpi-card kpi-bank"><div class="kpi-ico">▤</div><div class="kpi-body"><span>题库总量</span><b id="sBankCount">0</b><small id="sBankSub">覆盖 0 个学科</small></div><div class="kpi-glow"></div></div>
+        <div class="kpi-card kpi-battle"><div class="kpi-ico">⚡</div><div class="kpi-body"><span>累计对战</span><b id="sBattleCount">0</b><small id="sBattleSub">参与教师 0 人</small></div><div class="kpi-glow"></div></div>
+        <div class="kpi-card kpi-revenue"><div class="kpi-ico">¥</div><div class="kpi-body"><span>会费收入</span><b id="sRevenue">¥0</b><small id="sRevenueSub">缴费 0 笔</small></div><div class="kpi-glow"></div></div>
+      </div>
+      <div class="dash-chart-grid">
+        <div class="dash-card tech-card chart-card">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>学科题库分布</h3><span class="tech-card-tag">SUBJECTS</span></div>
+          <div class="dual-wrap">
+            <div class="donut-wrap">
+              <svg class="donut" viewBox="0 0 120 120" id="sSubjectDonut"></svg>
+              <div class="donut-center"><b id="sSubjectTotal">0</b><span>题目</span></div>
+            </div>
+            <div class="chart-legend" id="sSubjectLegend"></div>
+          </div>
+        </div>
+        <div class="dash-card tech-card chart-card">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>会员健康度</h3><span class="tech-card-tag">MEMBERSHIP</span></div>
+          <div class="dual-wrap">
+            <div class="donut-wrap">
+              <svg class="donut" viewBox="0 0 120 120" id="sMemberDonut"></svg>
+              <div class="donut-center"><b id="sMemberRate">0%</b><span>有效率</span></div>
+            </div>
+            <div class="chart-legend" id="sMemberLegend"></div>
+          </div>
+        </div>
+        <div class="dash-card tech-card chart-card trend-card">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>近7日对战趋势</h3><span class="tech-card-tag">ACTIVITY</span></div>
+          <div class="trend-wrap"><svg class="trend-svg" id="sTrendSvg" viewBox="0 0 320 110" preserveAspectRatio="none"></svg></div>
+          <div class="trend-labels" id="sTrendLabels"></div>
+        </div>
+        <div class="dash-card tech-card chart-card">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>高频错题题型</h3><span class="tech-card-tag">WEAK POINTS</span></div>
+          <div id="sWrongTypes" class="bar-chart"></div>
+        </div>
+      </div>
     </div>
-    <div class="dash-chart-grid">
-      <div class="dash-card tech-card chart-card">
-        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>战绩分布</h3><span class="tech-card-tag">BATTLE</span></div>
-        <div class="donut-wrap">
-          <svg class="donut" id="dDonut" viewBox="0 0 120 120">
-            <circle class="donut-track" cx="60" cy="60" r="48"></circle>
-            <circle class="donut-seg seg-blue" cx="60" cy="60" r="48" id="dDonutBlue"></circle>
-            <circle class="donut-seg seg-draw" cx="60" cy="60" r="48" id="dDonutDraw"></circle>
-            <circle class="donut-seg seg-red" cx="60" cy="60" r="48" id="dDonutRed"></circle>
-          </svg>
-          <div class="donut-center"><b id="dPlaysCenter">0</b><span>总场次</span></div>
-        </div>
-        <div class="chart-legend">
-          <div class="legend-item"><span class="dot blue"></span><span id="dBlueLabel">蓝队胜</span><b id="dBlueWin">0</b></div>
-          <div class="legend-item"><span class="dot draw"></span><span>平局</span><b id="dDraw">0</b></div>
-          <div class="legend-item"><span class="dot red"></span><span id="dRedLabel">红队胜</span><b id="dRedWin">0</b></div>
-        </div>
+
+    <!-- 学科管理员 / 教师：教学视角 -->
+    <div id="dashSubject" class="hidden">
+      <div class="stat-grid tech-stats dash-stats">
+        <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">♙</span><span class="tech-stat-tag" id="dMemberTag">账号</span></div><b id="dMemberCount">0</b><span id="dMemberLabel">注册账号数</span></div>
+        <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">▤</span><span class="tech-stat-tag">题库</span></div><b id="dTotal">0</b><span>可用题目</span></div>
+        <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">⚡</span><span class="tech-stat-tag">对战</span></div><b id="dPlays">0</b><span>对战场次</span></div>
+        <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">◆</span><span class="tech-stat-tag">得分</span></div><b id="dScore">0</b><span>累计得分</span></div>
       </div>
-      <div class="dash-card tech-card chart-card">
-        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>蓝队胜率</h3><span class="tech-card-tag">WIN RATE</span></div>
-        <div class="gauge-wrap">
-          <svg class="gauge" viewBox="0 0 200 110">
-            <path class="gauge-track" d="M20 100 A80 80 0 0 1 180 100"></path>
-            <path class="gauge-fill" id="dGaugeFill" d="M20 100 A80 80 0 0 1 180 100"></path>
-          </svg>
-          <div class="gauge-center"><b id="dWinRate">0%</b><span id="dWinRateLabel">蓝队胜率</span></div>
+      <div class="dash-chart-grid">
+        <div class="dash-card tech-card chart-card">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>战绩分布</h3><span class="tech-card-tag">BATTLE</span></div>
+          <div class="donut-wrap">
+            <svg class="donut" id="dDonut" viewBox="0 0 120 120">
+              <circle class="donut-track" cx="60" cy="60" r="48"></circle>
+              <circle class="donut-seg seg-blue" cx="60" cy="60" r="48" id="dDonutBlue"></circle>
+              <circle class="donut-seg seg-draw" cx="60" cy="60" r="48" id="dDonutDraw"></circle>
+              <circle class="donut-seg seg-red" cx="60" cy="60" r="48" id="dDonutRed"></circle>
+            </svg>
+            <div class="donut-center"><b id="dPlaysCenter">0</b><span>总场次</span></div>
+          </div>
+          <div class="chart-legend">
+            <div class="legend-item"><span class="dot blue"></span><span id="dBlueLabel">蓝队胜</span><b id="dBlueWin">0</b></div>
+            <div class="legend-item"><span class="dot draw"></span><span>平局</span><b id="dDraw">0</b></div>
+            <div class="legend-item"><span class="dot red"></span><span id="dRedLabel">红队胜</span><b id="dRedWin">0</b></div>
+          </div>
         </div>
-        <p class="chart-footnote">基于已分出胜负的对战场次计算</p>
-      </div>
-      <div class="dash-card tech-card chart-card" id="dTypeCard">
-        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>题型分布</h3><span class="tech-card-tag">TYPE</span></div>
-        <div id="dTypeBars" class="bar-chart"></div>
-      </div>
-      <div class="dash-card tech-card chart-card" id="dBookCard">
-        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>册次分布</h3><span class="tech-card-tag" id="dBookTag">SOURCE</span></div>
-        <div id="dBookBars" class="bar-chart"></div>
+        <div class="dash-card tech-card chart-card">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>蓝队胜率</h3><span class="tech-card-tag">WIN RATE</span></div>
+          <div class="gauge-wrap">
+            <svg class="gauge" viewBox="0 0 200 110">
+              <path class="gauge-track" d="M20 100 A80 80 0 0 1 180 100"></path>
+              <path class="gauge-fill" id="dGaugeFill" d="M20 100 A80 80 0 0 1 180 100"></path>
+            </svg>
+            <div class="gauge-center"><b id="dWinRate">0%</b><span id="dWinRateLabel">蓝队胜率</span></div>
+          </div>
+          <p class="chart-footnote">基于已分出胜负的对战场次计算</p>
+        </div>
+        <div class="dash-card tech-card chart-card" id="dTypeCard">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>题型分布</h3><span class="tech-card-tag">TYPE</span></div>
+          <div id="dTypeBars" class="bar-chart"></div>
+        </div>
+        <div class="dash-card tech-card chart-card" id="dBookCard">
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>册次分布</h3><span class="tech-card-tag" id="dBookTag">SOURCE</span></div>
+          <div id="dBookBars" class="bar-chart"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -3124,7 +3193,75 @@ $('saveAdConfig').addEventListener('click',()=>{
     prices:$('adPrices').value.split('\n').map(s=>s.trim()).filter(Boolean),enabled:$('adEnabled').checked};
   saveData(); renderDuesAd(); toast('广告内容已保存');
 });
+// 超级管理员：系统运营决策看板（规模/活跃/教学/经营四维度）
+function renderSuperDashboard(){
+  $('dashSuper').classList.remove('hidden'); $('dashSubject').classList.add('hidden');
+  const members=data.members||[], bank=data.bank||[], hist=data.history||[], recs=data.payRecords||[], wrongs=data.wrongs||[];
+  // KPI
+  const sysCount=members.filter(m=>m.verified!==false).length;
+  $('sAccCount').textContent=members.length;
+  $('sAccSub').textContent=`认定 ${sysCount} · 自主 ${members.length-sysCount}`;
+  $('sBankCount').textContent=bank.length;
+  const subjCount=Object.keys(SUBJECTS).filter(id=>bank.some(q=>subjectOf(q)===id)).length;
+  $('sBankSub').textContent=`覆盖 ${subjCount} 个学科`;
+  $('sBattleCount').textContent=hist.length;
+  const owners=new Set(hist.map(h=>h.owner).filter(Boolean));
+  $('sBattleSub').textContent=`参与教师 ${owners.size} 人`;
+  const revenue=recs.reduce((s,r)=>s+(Number(r.amount)||0),0);
+  $('sRevenue').textContent='¥'+revenue.toFixed(0);
+  $('sRevenueSub').textContent=`缴费 ${recs.length} 笔`;
+  // 学科题库分布环形图
+  const subjData=Object.keys(SUBJECTS).map(id=>({id,name:SUBJECTS[id].name,n:bank.filter(q=>subjectOf(q)===id).length})).filter(x=>x.n>0);
+  const subjColors=['#5ee0b0','#5b9df0','#e8c87a','#f07890','#b57fe0','#5ed0e0','#8fd05e'];
+  drawDonut('sSubjectDonut',subjData.map((x,i)=>({n:x.n,color:subjColors[i%subjColors.length]})));
+  $('sSubjectTotal').textContent=bank.length;
+  $('sSubjectLegend').innerHTML=subjData.map((x,i)=>`<div class="legend-item"><span class="dot" style="background:${subjColors[i%subjColors.length]};box-shadow:0 0 6px ${subjColors[i%subjColors.length]}"></span><span>${x.name}</span><b>${x.n}</b></div>`).join('')||'<span class="cell-none">暂无题库</span>';
+  // 会员健康度
+  const valid=members.filter(m=>m.verified!==false&&daysLeft(m)>10).length;
+  const soon=members.filter(m=>m.verified!==false&&daysLeft(m)>0&&daysLeft(m)<=10).length;
+  const expired=members.filter(m=>m.verified!==false&&daysLeft(m)===0).length;
+  const none=members.filter(m=>m.verified!==false&&daysLeft(m)===null).length;
+  const memSegs=[{n:valid,color:'#5ee0b0',name:'有效'},{n:soon,color:'#e8c87a',name:'临期'},{n:expired,color:'#f07890',name:'已过期'},{n:none,color:'#6b8a80',name:'未开通'}];
+  drawDonut('sMemberDonut',memSegs);
+  const memTotal=valid+soon+expired+none||1;
+  $('sMemberRate').textContent=Math.round(valid/memTotal*100)+'%';
+  $('sMemberLegend').innerHTML=memSegs.map(s=>`<div class="legend-item"><span class="dot" style="background:${s.color};box-shadow:0 0 6px ${s.color}"></span><span>${s.name}</span><b>${s.n}</b></div>`).join('');
+  // 近7日对战趋势
+  const days=[]; const now=new Date();
+  for(let i=6;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i); days.push({key:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,label:`${d.getMonth()+1}/${d.getDate()}`}); }
+  const counts=days.map(d=>hist.filter(h=>String(h.time||'').startsWith(d.key)).length);
+  drawTrend('sTrendSvg',counts);
+  $('sTrendLabels').innerHTML=days.map(d=>`<span>${d.label}</span>`).join('');
+  // 高频错题题型
+  const wrongTypes=[...new Set(wrongs.map(w=>w.type||'未知'))].map(t=>({t,n:wrongs.filter(w=>(w.type||'未知')===t).length})).sort((a,b)=>b.n-a.n).slice(0,5);
+  $('sWrongTypes').innerHTML=wrongTypes.length?wrongTypes.map(x=>`<div class="bar-row"><span>${esc(x.t)}</span><div class="track"><div class="fill" style="width:${x.n/wrongTypes[0].n*100}%"></div></div><span class="num">${x.n}</span></div>`).join(''):'<div class="empty">暂无错题记录，对战中答错的题目将自动归集</div>';
+}
+// 通用环形图绘制（SVG circle stroke-dasharray）
+function drawDonut(svgId,segs){
+  const svg=$(svgId); if(!svg)return;
+  const C=2*Math.PI*48, total=segs.reduce((s,x)=>s+x.n,0)||1;
+  let html='<circle class="donut-track" cx="60" cy="60" r="48"></circle>', offset=0;
+  segs.forEach(x=>{ const len=C*x.n/total;
+    html+=`<circle class="donut-seg" cx="60" cy="60" r="48" style="stroke:${x.color};stroke-dasharray:${len} ${C-len};stroke-dashoffset:${-offset};filter:drop-shadow(0 0 4px ${x.color}80)"></circle>`;
+    offset+=len;
+  });
+  svg.innerHTML=html;
+}
+// 通用趋势折线图（SVG）
+function drawTrend(svgId,counts){
+  const svg=$(svgId); if(!svg)return;
+  const max=Math.max(1,...counts), W=320, H=110, pad=8;
+  const pts=counts.map((n,i)=>({x:pad+i*(W-2*pad)/(counts.length-1||1),y:H-pad-(n/max)*(H-2*pad)}));
+  const line=pts.map((p,i)=>`${i?'L':'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const area=`${line} L${pts[pts.length-1].x.toFixed(1)} ${H-pad} L${pts[0].x.toFixed(1)} ${H-pad} Z`;
+  svg.innerHTML=`<defs><linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5ee0b0" stop-opacity=".45"/><stop offset="100%" stop-color="#5ee0b0" stop-opacity="0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#trendGrad)"></path>
+    <path d="${line}" fill="none" stroke="#5ee0b0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(94,224,176,.6))"></path>
+    ${pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#eafff8" stroke="#5ee0b0" stroke-width="2"></circle>`).join('')}`;
+}
 function renderDashboard(){
+  if(isSuperAdmin()){ renderSuperDashboard(); return; }
+  $('dashSuper').classList.add('hidden'); $('dashSubject').classList.remove('hidden');
   const t=currentTeacher(), ss=scopeSubject();
   // 教师仅统计自己名下题库；学科管理员仅统计本科目题库
   let bank=t?data.bank.filter(q=>q.owner===t.account):data.bank.slice();
