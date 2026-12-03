@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>趣课PK系统</title>
+<script src="data.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
   :root {
@@ -43,6 +44,9 @@
   .sub-menu { overflow:hidden; }
   .menu-item .ico { width:18px;text-align:center;font-size:15px; }
   .menu-item .arrow { margin-left:auto;font-size:12px;opacity:.6; }
+  .side-data { display:flex;gap:6px;padding:9px 11px;border-top:1px solid var(--line); }
+  .side-data-btn { flex:1;padding:6px 4px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:11px;cursor:pointer;white-space:nowrap; }
+  .side-data-btn:hover { border-color:var(--brand);color:var(--brand); }
   .side-themes { display:flex;align-items:center;gap:6px;padding:10px 11px;border-top:1px solid var(--line);flex-wrap:wrap; }
   .side-themes-label { font-size:11px;color:var(--muted);width:100%;margin-bottom:2px; }
   .theme-dot-btn { width:18px;height:18px;padding:0;border:none;border-radius:50%;background:transparent;display:grid;place-items:center; }
@@ -679,6 +683,11 @@
       </div>
     </div>
   </nav>
+  <div class="side-data" id="sideData">
+    <button class="side-data-btn" id="exportData" title="导出全部数据到文件（用于同步到外网）">导出数据</button>
+    <button class="side-data-btn" id="importData" title="从数据文件恢复">导入数据</button>
+    <input type="file" id="importDataFile" accept=".json" hidden>
+  </div>
   <div class="side-themes" id="sideThemes">
     <div class="side-themes-label">背景主题</div>
     <button class="theme-dot-btn on" data-theme="matcha" title="抹茶绿"><i style="background:#cfe0c0"></i></button>
@@ -1538,7 +1547,14 @@ function normalize(d){
 function loadData(){
   try{
     const raw=localStorage.getItem(KEY);
-    if(!raw) return blankData();
+    if(!raw){
+      // 外网数据快照：首次访问时从 data.js 提供的 SEED_DATA 初始化
+      if(typeof SEED_DATA!=='undefined'&&SEED_DATA&&Array.isArray(SEED_DATA.bank)){
+        try{ localStorage.setItem(KEY,JSON.stringify(SEED_DATA)); }catch(e){}
+        return normalize(JSON.parse(JSON.stringify(SEED_DATA)));
+      }
+      return blankData();
+    }
     const d=JSON.parse(raw);
     if(!Array.isArray(d.bank)||!Array.isArray(d.history)) return blankData();
     return normalize(d);
@@ -1549,8 +1565,29 @@ function saveData(){
   try{ localStorage.setItem(KEY,JSON.stringify(data)); }
   catch(e){ toast('保存失败：本地存储空间不足'); }
 }
-
 const $=id=>document.getElementById(id);
+/* 数据导出/导入：用于本地与外网数据快照同步 */
+$('exportData').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='wenyan-pk-data.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('数据已导出为 wenyan-pk-data.json');
+});
+$('importData').addEventListener('click',()=>$('importDataFile').click());
+$('importDataFile').addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const d=JSON.parse(reader.result);
+      if(!Array.isArray(d.bank)||!Array.isArray(d.history))throw new Error('格式不正确');
+      data=normalize(d); saveData(); toast('数据已导入'); location.reload();
+    }catch(err){ alert('导入失败：'+err.message); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+});
 const views={members:$('members'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
 function isLoggedIn(){
   if(!data.config.loginOn) return true;
