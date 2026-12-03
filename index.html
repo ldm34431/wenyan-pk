@@ -896,10 +896,6 @@
           <div class="trend-wrap"><svg class="trend-svg" id="sTrendSvg" viewBox="0 0 320 110" preserveAspectRatio="none"></svg></div>
           <div class="trend-labels" id="sTrendLabels"></div>
         </div>
-        <div class="dash-card tech-card chart-card">
-          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>高频错题题型</h3><span class="tech-card-tag">WEAK POINTS</span></div>
-          <div id="sWrongTypes" class="bar-chart"></div>
-        </div>
       </div>
     </div>
 
@@ -3196,7 +3192,7 @@ $('saveAdConfig').addEventListener('click',()=>{
 // 超级管理员：系统运营决策看板（规模/活跃/教学/经营四维度）
 function renderSuperDashboard(){
   $('dashSuper').classList.remove('hidden'); $('dashSubject').classList.add('hidden');
-  const members=data.members||[], bank=data.bank||[], hist=data.history||[], recs=data.payRecords||[], wrongs=data.wrongs||[];
+  const members=data.members||[], bank=data.bank||[], hist=data.history||[], recs=data.payRecords||[];
   // KPI
   const sysCount=members.filter(m=>m.verified!==false).length;
   $('sAccCount').textContent=members.length;
@@ -3232,9 +3228,6 @@ function renderSuperDashboard(){
   const counts=days.map(d=>hist.filter(h=>String(h.time||'').startsWith(d.key)).length);
   drawTrend('sTrendSvg',counts);
   $('sTrendLabels').innerHTML=days.map(d=>`<span>${d.label}</span>`).join('');
-  // 高频错题题型
-  const wrongTypes=[...new Set(wrongs.map(w=>w.type||'未知'))].map(t=>({t,n:wrongs.filter(w=>(w.type||'未知')===t).length})).sort((a,b)=>b.n-a.n).slice(0,5);
-  $('sWrongTypes').innerHTML=wrongTypes.length?wrongTypes.map(x=>`<div class="bar-row"><span>${esc(x.t)}</span><div class="track"><div class="fill" style="width:${x.n/wrongTypes[0].n*100}%"></div></div><span class="num">${x.n}</span></div>`).join(''):'<div class="empty">暂无错题记录，对战中答错的题目将自动归集</div>';
 }
 // 通用环形图绘制（SVG circle stroke-dasharray）
 function drawDonut(svgId,segs){
