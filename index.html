@@ -2995,9 +2995,11 @@ function renderDuesStats(){
   $('duesTable').innerHTML=rows||'<tr><td colspan="7" class="empty">暂无教师账号</td></tr>';
   // 缴费记录
   const sorted=[...recs].sort((a,b)=>(b.time||0)-(a.time||0));
-  const recRows=sorted.map(r=>`<tr><td>${esc(r.timeText||'—')}</td><td>${esc(r.account||'—')}</td><td>${r.days||0} 天</td><td>¥${(Number(r.amount)||0).toFixed(2)}</td><td>${esc(r.note||'—')}</td><td><button class="btn sm danger delPay" data-id="${esc(r.id)}">删除</button></td></tr>`).join('');
+  const canDelPay=isSuperAdmin(); // 仅超级管理员可删除缴费记录
+  const recRows=sorted.map(r=>`<tr><td>${esc(r.timeText||'—')}</td><td>${esc(r.account||'—')}</td><td>${r.days||0} 天</td><td>¥${(Number(r.amount)||0).toFixed(2)}</td><td>${esc(r.note||'—')}</td><td>${canDelPay?`<button class="btn sm danger delPay" data-id="${esc(r.id)}">删除</button>`:'<span class="cell-none">—</span>'}</td></tr>`).join('');
   $('payRecordsTable').innerHTML=recRows||'<tr><td colspan="6" class="empty">暂无缴费记录，点击右上角「充值缴纳」添加</td></tr>';
   $('payRecordsTable').querySelectorAll('.delPay').forEach(btn=>btn.addEventListener('click',()=>{
+    if(!isSuperAdmin()){ toast('仅超级管理员可删除缴费记录');return; }
     if(!confirm('确认删除该缴费记录？注意：删除记录不会扣减已充值的会员天数。'))return;
     data.payRecords=(data.payRecords||[]).filter(r=>r.id!==btn.dataset.id);
     saveData(); renderDuesStats(); toast('缴费记录已删除');
