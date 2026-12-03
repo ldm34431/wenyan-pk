@@ -300,6 +300,8 @@
   .pill { display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;background:rgba(76,141,255,.14);color:var(--blue-lt);white-space:nowrap; }
   .pill.g { background:rgba(127,224,160,.12);color:var(--green); }
   .pill.teacher { background:rgba(255,193,92,.16);color:var(--gold); }
+  .pill.subj.cn { background:rgba(94,224,176,.14);color:var(--brand); }
+  .pill.subj.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
   .btn.sm.adopt,.btn.sm.copyMine { border-color:var(--brand);color:var(--brand); }
   .row-actions { display:flex;gap:6px;white-space:nowrap; }
   .empty { text-align:center;color:var(--muted);padding:28px;font-size:13px; }
@@ -1072,12 +1074,13 @@
       </form>
       <div class="filters">
         <input id="qSearch" placeholder="搜索题干 / 出处 / 选项 / 解析">
+        <select id="filterSubject"><option value="">全部学科</option><option value="chinese">语文</option><option value="english">英语</option></select>
         <select id="filterType"><option value="">全部题型</option></select>
-        <select id="filterBook"><option value="">全部册次</option></select>
+        <select id="filterBook"><option value="">全部册次/年级</option></select>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr id="qHead"><th style="width:90px">题型</th><th style="width:74px">册次</th><th>题干</th><th style="width:160px">出处</th><th id="qOwnerTh" class="hidden" style="width:100px">所属教师</th><th style="width:190px">操作</th></tr></thead>
+          <thead><tr id="qHead"><th style="width:70px">学科</th><th style="width:90px">题型</th><th style="width:74px">册次/年级</th><th>题干</th><th style="width:160px">出处</th><th id="qOwnerTh" class="hidden" style="width:100px">所属教师</th><th style="width:190px">操作</th></tr></thead>
           <tbody id="qList"></tbody>
         </table>
       </div>
@@ -1438,12 +1441,23 @@ function currentTeacher(){
   let acc=null; try{ acc=sessionStorage.getItem(TEACHER_KEY); }catch(e){}
   return acc?data.members.find(m=>m.account===acc||(m.phone&&m.phone===acc))||null:null;
 }
+// 老师学科 → state.subject 值；无学科信息默认语文
+function teacherSubject(t){
+  if(!t)return null;
+  return t.subject==='英语'?'english':'chinese';
+}
 function updateNavByRole(){
   const showAdmin=isAdmin();
   const nav=$('memberNav'); if(nav) nav.classList.toggle('hidden',!showAdmin);
   const sub=$('memberSub'); if(sub&&!showAdmin) sub.classList.add('hidden');
   const dues=$('duesNav'); if(dues) dues.classList.toggle('hidden',!showAdmin);
   const duesSub=$('duesSub'); if(duesSub&&!showAdmin) duesSub.classList.add('hidden');
+  // 学科隔离：老师只显示自己学科的PK菜单
+  const t=currentTeacher(), ts=teacherSubject(t);
+  const cnNav=document.querySelector('#sideNav [data-nav="home"]');
+  const enNav=document.querySelector('#sideNav [data-nav="english"]');
+  if(cnNav) cnNav.classList.toggle('hidden',!!ts&&ts!=='chinese');
+  if(enNav) enNav.classList.toggle('hidden',!!ts&&ts!=='english');
 }
 function setDuesExpanded(open){
   $('duesSub').classList.toggle('hidden',!open);
@@ -1592,7 +1606,10 @@ function restoreView(){
   else if(s.view==='duesData'){ renderDuesData(); show('duesData'); }
   else if(s.view==='duesStats'){ renderDuesStats(); show('duesStats'); }
   else if(s.view==='members'){ renderMembers(); show('members'); }
-  else if(s.view==='setup'){ refreshSetup(); show('setup'); }
+  else if(s.view==='setup'){
+    const ts=teacherSubject(currentTeacher()); if(ts) switchSubject(ts);
+    refreshSetup(); show('setup');
+  }
   else if(s.view==='admin'){
     bankScope=s.bankScope||'sys'; bankOwner=s.bankOwner||null;
     setBankExpanded(bankScope==='teacher');
@@ -1611,7 +1628,10 @@ function show(name){
   updateAccount();
   Object.keys(views).forEach(k=>views[k].classList.toggle('hidden',k!==name));
   if(name==='result') setActiveNav('battle','对战复盘');
-  else if(name==='setup') setActiveNav(state.subject==='english'?'english':'home');
+  else if(name==='setup'){
+    $('subjectSwitch').classList.add('hidden');
+    setActiveNav(state.subject==='english'?'english':'home');
+  }
   else if(name==='battle') setActiveNav('battle');
   else if(name==='dashboard') setActiveNav('dashboard');
   else if(name==='duesData') setActiveNav('duesData');
@@ -1792,6 +1812,8 @@ $('topicTabs').addEventListener('click',e=>{
   ['wenyan','shici','yuyong','english'].forEach(k=>{ const el=$('topic-'+k); if(el) el.classList.toggle('hidden',k!==b.dataset.topic); });
 });
 function switchSubject(subj){
+  // 隐藏上方学科切换条（学科切换统一通过左侧菜单栏）
+  $('subjectSwitch').classList.add('hidden');
   if(state.subject===subj)return;
   state.subject=subj;
   document.querySelectorAll('#subjectSwitch .subject-btn').forEach(b=>b.classList.toggle('on',b.dataset.subject===subj));
@@ -2364,8 +2386,9 @@ $('loginForm').addEventListener('submit',e=>{
   if(dest==='members'){ renderMembers(); show('members'); }
   else if(isAdmin()){ renderDashboard(); show('dashboard'); }
   else {
+    const t=currentTeacher(), ts=teacherSubject(t);
+    if(ts) switchSubject(ts);
     refreshSetup(); show('setup');
-    const t=currentTeacher();
     if(t&&!isAccountDisabled(t)){
       const left=daysLeft(t);
       if(left!==null&&left>0&&left<10) setTimeout(()=>toast(`您的会员仅剩 ${left} 天，请联系管理员续费`),600);
@@ -2582,8 +2605,12 @@ $('sideNav').addEventListener('click',e=>{
     if(k==='duesData'){ renderDuesData(); show('duesData'); }
     else{ renderDuesStats(); show('duesStats'); }
   }
-  else if(k==='home'){ switchSubject('chinese'); refreshSetup(); show('setup'); }
-  else if(k==='english'){ switchSubject('english'); refreshSetup(); show('setup'); }
+  else if(k==='home'||k==='english'){
+    const ts=teacherSubject(currentTeacher());
+    const want=k==='home'?'chinese':'english';
+    if(ts&&ts!==want){ toast('您的账号仅可使用'+(ts==='chinese'?'语文':'英语')+'PK');return; }
+    switchSubject(want); refreshSetup(); show('setup');
+  }
   else if(k==='bank'){
     setBankExpanded($('bankSub').classList.contains('hidden'));
   }
@@ -2618,10 +2645,11 @@ let bankScope='sys', bankOwner=null;
 function isSystemQ(q){ return !q.owner; }
 function renderBank(){
   const kw=$('qSearch').value.trim().toLowerCase();
-  const ft=$('filterType').value, fb=$('filterBook').value;
+  const ft=$('filterType').value, fb=$('filterBook').value, fsub=$('filterSubject').value;
   const t=currentTeacher();
   const list=data.bank.filter(q=>
     (bankScope==='sys'?isSystemQ(q):!isSystemQ(q)&&(bankOwner?q.owner===bankOwner:(!t||q.owner===t.account)))&&
+    (!fsub||subjectOf(q)===fsub)&&
     (!ft||q.t===ft)&&(!fb||q.b===fb)&&
     (!kw||[q.q,q.src,q.n,...(q.o||[])].join(' ').toLowerCase().includes(kw))
   );
@@ -2646,7 +2674,9 @@ function renderBank(){
     if(canEdit) acts+=`<button class="btn sm edit" data-id="${esc(q.id)}">编辑</button><button class="btn sm danger del" data-id="${esc(q.id)}">删除</button>`;
     if(t&&bankScope==='sys') acts+=`<button class="btn sm copyMine" data-id="${esc(q.id)}" title="复制到我的个人题库">＋ 加入我的题库</button>`;
     if(showOwner) acts+=`<button class="btn sm adopt" data-id="${esc(q.id)}" title="复制纳入系统题库">＋ 纳入系统</button>`;
+    const subj=subjectOf(q);
     return `<tr>
+      <td><span class="pill subj ${subj==='english'?'en':'cn'}">${subj==='english'?'英语':'语文'}</span></td>
       <td><span class="pill">${esc(q.t)}</span></td>
       <td><span class="pill g">${esc(q.b)}</span></td>
       <td class="qcell">${esc(String(q.q||'').replace(/<[^>]+>/g,'')).replace(/\n/g,' ')}</td>
@@ -2654,7 +2684,7 @@ function renderBank(){
       ${showOwner?`<td><span class="pill teacher">${esc((data.members.find(m=>m.account===q.owner)||{}).name||q.owner||'')}</span></td>`:''}
       <td><div class="row-actions">${acts||'<span class="tag">只读</span>'}</div></td>
     </tr>`;
-  }).join(''):`<tr><td colspan="${showOwner?6:5}" class="empty">${kw||ft||fb?'没有匹配的题目，请调整筛选条件':bankScope==='sys'?'系统题库暂无题目':'暂无教师题目，教师创建后将显示在这里'}</td></tr>`;
+  }).join(''):`<tr><td colspan="${showOwner?7:6}" class="empty">${kw||ft||fb||fsub?'没有匹配的题目，请调整筛选条件':bankScope==='sys'?'系统题库暂无题目':'暂无教师题目，教师创建后将显示在这里'}</td></tr>`;
   $('qCount').textContent=`显示 ${list.length} 题 / 共 ${data.bank.length} 题`;
   $('qList').querySelectorAll('.edit').forEach(b=>b.addEventListener('click',()=>editQuestion(b.dataset.id)));
   $('qList').querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{
@@ -2679,6 +2709,7 @@ function renderBank(){
   }));
 }
 $('qSearch').addEventListener('input',renderBank);
+$('filterSubject').addEventListener('change',renderBank);
 $('filterType').addEventListener('change',renderBank);
 $('filterBook').addEventListener('change',renderBank);
 
@@ -2963,7 +2994,10 @@ applyCfg(); syncLessons(); syncBookChips(); updateAccount(); updateTypeCounts();
 if(!isLoggedIn()){ document.querySelector('.login-card p').textContent='请输入管理员账号与密码'; $('loginMask').classList.remove('hidden'); $('loginUser').focus(); }
 else if(!restoreView()){
   if(isAdmin()){ renderDashboard(); show('dashboard'); }
-  else { refreshSetup(); show('setup'); }
+  else {
+    const ts=teacherSubject(currentTeacher()); if(ts) switchSubject(ts);
+    refreshSetup(); show('setup');
+  }
 }
 </script>
 </body>
