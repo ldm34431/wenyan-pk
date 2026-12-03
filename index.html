@@ -405,6 +405,8 @@
   .ad-banner-title { font-size:15px;font-weight:700;letter-spacing:.5px; }
   .ad-banner-desc { font-size:12px;color:rgba(255,255,255,.75); }
   .ad-banner-contact { position:relative;z-index:1;padding:5px 14px;border-radius:14px;background:#e8c87a;color:#3a2f12;font-size:12px;font-weight:700;white-space:nowrap; }
+  .ad-prices { position:relative;z-index:1;display:flex;gap:6px;flex-wrap:wrap; }
+  .ad-price { padding:3px 9px;border-radius:6px;background:rgba(232,200,122,.15);border:1px solid rgba(232,200,122,.3);color:#f0d68f;font-size:11px;font-weight:600;white-space:nowrap; }
   .ad-banner-login { margin-bottom:18px;padding:10px 14px; }
   .ad-banner-login .ad-banner-title { font-size:13px; }
   .ad-banner-login .ad-banner-desc { font-size:11px; }
@@ -866,7 +868,8 @@
         <div class="field"><label>联系方式</label><input id="adContact" placeholder="如：微信/手机 132-1611-2309"></div>
       </div>
       <div class="field" style="margin-top:12px"><label>广告文案</label><textarea id="adDesc" placeholder="输入会员开通宣传文案"></textarea></div>
-      <div class="field" style="margin-top:12px"><label class="ad-enable-label"><input type="checkbox" id="adEnabled"> 启用广告横幅（关闭后登录页与数据看板不再显示）</label></div>
+      <div class="field" style="margin-top:12px"><label>会员费档位（每行一个，如：5元/30天）</label><textarea id="adPrices" placeholder="0元/3天&#10;5元/30天&#10;30元/180天&#10;50元/365天&#10;100元/终身VIP"></textarea></div>
+      <div class="field" style="margin-top:12px"><label class="ad-enable-label"><input type="checkbox" id="adEnabled"> 启用广告横幅（关闭后数据看板不再显示）</label></div>
     </div>
   </section>
 
@@ -1579,7 +1582,7 @@ function applyTheme(key){
 }
 
 const NEW_TYPES=['虚词注释','文言翻译','字音字形','成语注释','语病修改'];
-const DEFAULT_AD={title:'开通会员，解锁全部功能',desc:'会员账号享完整题库、战绩统计与专属功能，欢迎加入。',contact:'微信 / 手机：132-1611-2309',enabled:true};
+const DEFAULT_AD={title:'开通会员，解锁全部功能',desc:'会员账号享完整题库、战绩统计与专属功能，欢迎加入。',contact:'微信 / 手机：132-1611-2309',enabled:true,prices:['0元/3天','5元/30天','30元/180天','50元/365天','100元/终身VIP']};
 function blankData(){ return {ver:9,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[],adConfig:{...DEFAULT_AD}}; }
 function normalize(d){
   d.config={...DEFAULT_CFG,...(d.config||{})};
@@ -2646,11 +2649,13 @@ $('rechargeForm').addEventListener('submit',e=>{
 /* 会员开通广告 */
 function renderAdBanners(){
   const cfg=data.adConfig||DEFAULT_AD;
+  const prices=Array.isArray(cfg.prices)?cfg.prices:DEFAULT_AD.prices;
+  const priceHtml=prices.length?`<div class="ad-prices">${prices.map(p=>`<span class="ad-price">${esc(p)}</span>`).join('')}</div>`:'';
   const html=cfg.enabled?`<div class="ad-banner-main">
       <span class="ad-banner-tag">会员开通</span>
       <span class="ad-banner-title">${esc(cfg.title||'')}</span>
       <span class="ad-banner-desc">${esc(cfg.desc||'')}</span>
-    </div><span class="ad-banner-contact">${esc(cfg.contact||'')}</span>`:'';
+    </div>${priceHtml}<span class="ad-banner-contact">${esc(cfg.contact||'')}</span>`:'';
   ['dashAdBanner','adPreview'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=html; });
   const loginBanner=$('loginAdBanner'), dashBanner=$('dashAdBanner');
   // 登录页不显示广告
@@ -2660,11 +2665,14 @@ function renderAdBanners(){
 function renderDuesAd(){
   const cfg=data.adConfig||DEFAULT_AD;
   $('adTitle').value=cfg.title||''; $('adDesc').value=cfg.desc||''; $('adContact').value=cfg.contact||'';
+  const prices=Array.isArray(cfg.prices)?cfg.prices:DEFAULT_AD.prices;
+  $('adPrices').value=prices.join('\n');
   $('adEnabled').checked=cfg.enabled!==false;
   renderAdBanners();
 }
 $('saveAdConfig').addEventListener('click',()=>{
-  data.adConfig={title:$('adTitle').value.trim(),desc:$('adDesc').value.trim(),contact:$('adContact').value.trim(),enabled:$('adEnabled').checked};
+  data.adConfig={title:$('adTitle').value.trim(),desc:$('adDesc').value.trim(),contact:$('adContact').value.trim(),
+    prices:$('adPrices').value.split('\n').map(s=>s.trim()).filter(Boolean),enabled:$('adEnabled').checked};
   saveData(); renderDuesAd(); toast('广告内容已保存');
 });
 function renderDashboard(){
