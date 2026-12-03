@@ -713,7 +713,7 @@
       </div>
       <button class="menu-item parent" data-nav="members" id="memberNav"><span class="ico">♙</span>注册账号<span class="arrow">›</span></button>
       <div id="memberSub" class="sub-menu hidden">
-        <button class="menu-item sub" data-nav="sysMember"><span class="ico">▤</span>系统注册<span class="arrow">›</span></button>
+        <button class="menu-item sub" data-nav="sysMember"><span class="ico">▤</span>认定注册<span class="arrow">›</span></button>
         <button class="menu-item sub" data-nav="selfMember"><span class="ico">▤</span>自主注册<span class="menu-badge hidden" id="selfMemberBadge">+0</span><span class="arrow">›</span></button>
       </div>
       <button class="menu-item parent" data-nav="dues" id="duesNav"><span class="ico">¥</span>会费管理<span class="arrow">›</span></button>
@@ -761,7 +761,7 @@
   <section id="members" class="hidden">
     <div class="member-card">
       <div class="member-head">
-        <div class="member-title"><h2 id="memberListTitle">系统注册账号</h2><span id="mCount"></span></div>
+        <div class="member-title"><h2 id="memberListTitle">认定注册账号</h2><span id="mCount"></span></div>
         <div class="row-actions" id="memberHeadActions"><button class="btn" id="importMember">模板导入</button><button class="btn primary" id="addMember">+ 新增账号</button></div>
       </div>
       <div class="filters" id="memberFilters">
@@ -2388,7 +2388,7 @@ $('againBtn').addEventListener('click',()=>$('startBtn').click());
 $('resultBack').addEventListener('click',()=>{ refreshSetup(); show('setup'); });
 
 let editingMember=null;
-let memberMode='sys'; // sys=系统注册（实名），self=自主注册（未实名）
+let memberMode='sys'; // sys=认定注册（实名），self=自主注册（未实名）
 $('memberSearch').addEventListener('input',renderMembers);
 $('memberSubjectFilter').addEventListener('change',renderMembers);
 $('addMember').addEventListener('click',()=>{
@@ -2446,7 +2446,7 @@ function renderMembers(){
   // 按账号统计 PK 次数（管理员为 owner 为空的记录）
   const pkCount={};
   (data.history||[]).forEach(h=>{ const k=h.owner||''; pkCount[k]=(pkCount[k]||0)+1; });
-  $('memberListTitle').textContent=selfMode?'自主注册账号（未实名）':'系统注册账号';
+  $('memberListTitle').textContent=selfMode?'自主注册账号（未实名）':'认定注册账号';
   $('memberHeadActions').classList.toggle('hidden',selfMode);
   const adminRow=(!selfMode)?`<tr class="admin-row"><td><span class="idx-none">—</span></td><td class="cell-name"><div class="admin-name-wrap">超级管理员<span class="admin-badge">系统内置</span></div></td><td><span class="cell-none">—</span></td><td>—</td><td>—</td><td>${esc(data.config.adminUser||'admin')}</td><td class="cell-pass">${esc(data.config.adminPassPlain||'—')}</td>
     <td><span class="cell-none">—</span></td><td><span class="cell-none">—</span></td>
@@ -2474,8 +2474,8 @@ function renderMembers(){
       <td>${pkCount[m.account]?`<span class="pk-count">${pkCount[m.account]} 场</span>`:'<span class="cell-none">0 场</span>'}</td>
       <td>${actions}</td></tr>`;
   }).join('');
-  $('mList').innerHTML=adminRow+(teacherRows||`<tr><td colspan="12" class="empty">${selfMode?'暂无自主注册账号':'暂无系统注册账号，请点击右上角「+ 新增账号」添加'}</td></tr>`);
-  $('mCount').textContent=`共 ${ms.length} 个${selfMode?'自主注册':'系统注册'}账号`;
+  $('mList').innerHTML=adminRow+(teacherRows||`<tr><td colspan="12" class="empty">${selfMode?'暂无自主注册账号':'暂无认定注册账号，请点击右上角「+ 新增账号」添加'}</td></tr>`);
+  $('mCount').textContent=`共 ${ms.length} 个${selfMode?'自主注册':'认定注册'}账号`;
   $('mList').querySelectorAll('.viewBank').forEach(b=>b.addEventListener('click',()=>{
     bankScope='teacher'; bankOwner=b.dataset.owner;
     setBankExpanded(true); openAdmin('bank'); show('admin');
@@ -2501,9 +2501,9 @@ function renderMembers(){
   }));
   $('mList').querySelectorAll('.verify').forEach(b=>b.addEventListener('click',()=>{
     const m=all.find(x=>x.id===b.dataset.id); if(!m)return;
-    if(!confirm('确认通过实名认证？认证后该账号将移入「系统注册」。'))return;
+    if(!confirm('确认通过实名认证？认证后该账号将移入「认定注册」。'))return;
     m.verified=true;
-    saveData(); renderMembers(); toast('实名认证通过，账号已移入系统注册');
+    saveData(); renderMembers(); toast('实名认证通过，账号已移入认定注册');
   }));
   $('mList').querySelectorAll('.toggle-disable,.toggle-enable').forEach(b=>b.addEventListener('click',()=>{
     const m=ms.find(x=>x.id===b.dataset.id); if(!m)return;
@@ -2693,7 +2693,7 @@ function renderDuesStats(){
   const rows=info.map(x=>{
     const paid=recs.filter(r=>r.account===x.m.account).reduce((s,r)=>s+(Number(r.amount)||0),0);
     const left=x.left===null?'—':(x.left+' 天');
-    return `<tr><td>${esc(x.m.account||'—')}</td><td>${x.self?'<span class="dues-tag self">自主注册</span>':'<span class="dues-tag sys">系统注册</span>'}</td><td>${x.vipDays||'—'}</td><td>${x.vipTotal||'—'}</td><td>${left}</td><td>${paid?'¥'+paid.toFixed(0):'—'}</td><td><span class="dues-tag ${x.cls||''}">${x.status}</span></td></tr>`;
+    return `<tr><td>${esc(x.m.account||'—')}</td><td>${x.self?'<span class="dues-tag self">自主注册</span>':'<span class="dues-tag sys">认定注册</span>'}</td><td>${x.vipDays||'—'}</td><td>${x.vipTotal||'—'}</td><td>${left}</td><td>${paid?'¥'+paid.toFixed(0):'—'}</td><td><span class="dues-tag ${x.cls||''}">${x.status}</span></td></tr>`;
   }).join('');
   $('duesTable').innerHTML=rows||'<tr><td colspan="7" class="empty">暂无教师账号</td></tr>';
   // 缴费记录
@@ -2826,7 +2826,7 @@ function renderDashboard(){
 }
 
 /* ---------- 管理后台 ---------- */
-const PAGE_TITLES={members:'注册账号',sysMember:'系统注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',duesAd:'会员开通',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录',wrongs:'错题记录'};
+const PAGE_TITLES={members:'注册账号',sysMember:'认定注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',duesAd:'会员开通',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录',wrongs:'错题记录'};
 function setBankExpanded(open){
   $('bankSub').classList.toggle('hidden',!open);
   $('bankParent').classList.toggle('open',open);
