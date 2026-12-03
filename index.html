@@ -713,6 +713,7 @@
       </div>
       <button class="menu-item parent" data-nav="members" id="memberNav"><span class="ico">♙</span>注册账号<span class="arrow">›</span></button>
       <div id="memberSub" class="sub-menu hidden">
+        <button class="menu-item sub" data-nav="sysAccount"><span class="ico">▤</span>系统账号<span class="arrow">›</span></button>
         <button class="menu-item sub" data-nav="sysMember"><span class="ico">▤</span>认定注册<span class="arrow">›</span></button>
         <button class="menu-item sub" data-nav="selfMember"><span class="ico">▤</span>自主注册<span class="menu-badge hidden" id="selfMemberBadge">+0</span><span class="arrow">›</span></button>
       </div>
@@ -771,6 +772,33 @@
       <div class="table-wrap">
         <table class="member-table"><thead><tr><th class="col-idx">序号</th><th>姓名</th><th style="width:70px">学科</th><th>学校</th><th>手机号</th><th>账号</th><th>登录密码</th><th>会员开通天数</th><th>剩余天数</th><th>个人题库</th><th style="width:90px">PK次数</th><th class="col-act">操作</th></tr></thead><tbody id="mList"></tbody></table>
       </div>
+    </div>
+  </section>
+
+  <!-- 系统账号页 -->
+  <section id="sysAccount" class="hidden">
+    <div class="dues-hero">
+      <div class="dues-hero-grid"></div>
+      <div class="dues-hero-content">
+        <div class="dues-status"><span class="dues-pulse"></span>系统内置账号</div>
+        <h2>系统账号</h2>
+        <p>超级管理员账号由系统内置，拥有全部管理权限</p>
+      </div>
+    </div>
+    <div class="dash-card tech-card" style="max-width:720px">
+      <div class="tech-card-head">
+        <h3><span class="tech-h3-bar"></span>超级管理员</h3>
+        <span class="tech-card-tag">SUPER ADMIN</span>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>登录账号</label><input id="sysAdminUser" readonly style="color:var(--txt);font-weight:600"></div>
+        <div class="field"><label>登录密码</label><input id="sysAdminPass" readonly style="color:var(--muted);letter-spacing:2px"></div>
+      </div>
+      <div class="row-actions" style="margin-top:18px;justify-content:flex-start">
+        <button class="btn primary" id="editSysAccount">修改账号</button>
+        <button class="btn" id="changeAdminPwd2">修改密码</button>
+      </div>
+      <p class="note" style="margin-top:14px">修改后请使用新的账号或密码登录。教师账号的科目数据不受影响。</p>
     </div>
   </section>
 
@@ -1222,6 +1250,18 @@
     <div class="field"><label>确认新密码</label><input id="apNew2" type="password" placeholder="再次输入新密码" required></div>
     <div class="modal-foot" style="margin-top:18px">
       <button class="btn" type="button" id="apCancel">取消</button>
+      <button class="btn primary" type="submit">确认修改</button>
+    </div>
+  </form>
+</div>
+<div id="sysAccountMask" class="modal-mask hidden">
+  <form id="sysAccountForm" class="modal-box">
+    <h2>修改超级管理员账号</h2>
+    <p class="modal-desc">修改登录账号名，需验证当前密码。修改后请使用新账号登录。</p>
+    <div class="field"><label>当前密码</label><input id="safOld" type="password" placeholder="输入当前密码" required></div>
+    <div class="field"><label>新账号名</label><input id="safNew" placeholder="输入新的登录账号" required minlength="2"></div>
+    <div class="modal-foot" style="margin-top:18px">
+      <button class="btn" type="button" id="safCancel">取消</button>
       <button class="btn primary" type="submit">确认修改</button>
     </div>
   </form>
@@ -1721,7 +1761,7 @@ $('importDataFile').addEventListener('change',e=>{
   reader.readAsText(file);
   e.target.value='';
 });
-const views={members:$('members'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),duesAd:$('duesAd'),wrongs:$('wrongs'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
+const views={members:$('members'),sysAccount:$('sysAccount'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),duesAd:$('duesAd'),wrongs:$('wrongs'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
 function isLoggedIn(){
   if(!data.config.loginOn) return true;
   try{ return sessionStorage.getItem(SESSION_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
@@ -1810,6 +1850,7 @@ function show(name){
   else if(name==='duesAd') setActiveNav('duesAd');
   else if(name==='wrongs') setActiveNav('wrongs');
   else if(name==='members') setActiveNav(memberMode==='self'?'selfMember':'sysMember');
+  else if(name==='sysAccount') setActiveNav('sysAccount');
   rememberView(name);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -2432,6 +2473,27 @@ function checkBlock(){
   }else mask.classList.add('hidden');
 }
 document.addEventListener('click',e=>{ if(e.target&&e.target.id==='blockLogout') $('logoutBtn').click(); });
+/* 系统账号（超级管理员）管理 */
+function renderSysAccount(){
+  $('sysAdminUser').value=data.config.adminUser||'admin';
+  $('sysAdminPass').value=data.config.adminPassPlain||'—';
+}
+$('editSysAccount').addEventListener('click',()=>{ $('sysAccountForm').reset(); $('sysAccountMask').classList.remove('hidden'); $('safNew').focus(); });
+$('changeAdminPwd2').addEventListener('click',()=>{ $('adminPwdForm').reset(); $('adminPwdMask').classList.remove('hidden'); $('apOld').focus(); });
+$('safCancel').addEventListener('click',()=>{ $('sysAccountForm').reset(); $('sysAccountMask').classList.add('hidden'); });
+$('sysAccountForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const old=$('safOld').value, nu=$('safNew').value.trim();
+  if(hashPass(old)!==data.config.adminPass){ alert('当前密码不正确');return; }
+  if(nu.length<2){ alert('账号名至少 2 位');return; }
+  if(nu===data.config.adminUser){ alert('新账号名与当前账号相同');return; }
+  if((data.members||[]).some(m=>m.account===nu)){ alert('该账号名已被教师账号占用');return; }
+  data.config.adminUser=nu;
+  const sig=hashPass(data.config.adminUser+'|'+data.config.adminPass);
+  try{ sessionStorage.setItem(SESSION_KEY,sig); sessionStorage.setItem(ADMIN_KEY,sig); sessionStorage.removeItem(TEACHER_KEY); }catch(err){}
+  saveData(); $('sysAccountForm').reset(); $('sysAccountMask').classList.add('hidden');
+  renderSysAccount(); toast('超级管理员账号已修改');
+});
 function renderMembers(){
   const selfMode=memberMode==='self';
   const all=data.members;
@@ -2448,11 +2510,6 @@ function renderMembers(){
   (data.history||[]).forEach(h=>{ const k=h.owner||''; pkCount[k]=(pkCount[k]||0)+1; });
   $('memberListTitle').textContent=selfMode?'自主注册账号（未实名）':'认定注册账号';
   $('memberHeadActions').classList.toggle('hidden',selfMode);
-  const adminRow=(!selfMode)?`<tr class="admin-row"><td><span class="idx-none">—</span></td><td class="cell-name"><div class="admin-name-wrap">超级管理员<span class="admin-badge">系统内置</span></div></td><td><span class="cell-none">—</span></td><td>—</td><td>—</td><td>${esc(data.config.adminUser||'admin')}</td><td class="cell-pass">${esc(data.config.adminPassPlain||'—')}</td>
-    <td><span class="cell-none">—</span></td><td><span class="cell-none">—</span></td>
-    <td><span class="cell-none">—</span></td>
-    <td>${pkCount['']?`<span class="pk-count">${pkCount['']} 场</span>`:'<span class="cell-none">0 场</span>'}</td>
-    <td><div class="row-actions"><button class="btn sm edit" id="changeAdminPwd">修改密码</button></div></td></tr>`:'';
   const teacherRows=ms.map((m,i)=>{
     const cnt=data.bank.filter(q=>q.owner===m.account).length;
     const passText=m.passPlain?esc(m.pass):(m.pass?'<span class="cell-none">历史加密</span>':'—');
@@ -2474,7 +2531,7 @@ function renderMembers(){
       <td>${pkCount[m.account]?`<span class="pk-count">${pkCount[m.account]} 场</span>`:'<span class="cell-none">0 场</span>'}</td>
       <td>${actions}</td></tr>`;
   }).join('');
-  $('mList').innerHTML=adminRow+(teacherRows||`<tr><td colspan="12" class="empty">${selfMode?'暂无自主注册账号':'暂无认定注册账号，请点击右上角「+ 新增账号」添加'}</td></tr>`);
+  $('mList').innerHTML=teacherRows||`<tr><td colspan="12" class="empty">${selfMode?'暂无自主注册账号':'暂无认定注册账号，请点击右上角「+ 新增账号」添加'}</td></tr>`;
   $('mCount').textContent=`共 ${ms.length} 个${selfMode?'自主注册':'认定注册'}账号`;
   $('mList').querySelectorAll('.viewBank').forEach(b=>b.addEventListener('click',()=>{
     bankScope='teacher'; bankOwner=b.dataset.owner;
@@ -2513,8 +2570,6 @@ function renderMembers(){
     m.disabled=dis;
     saveData(); renderMembers(); toast(dis?'账号已禁用':'账号已启用');
   }));
-  const chg=$('changeAdminPwd');
-  if(chg) chg.addEventListener('click',()=>{ $('adminPwdForm').reset(); $('adminPwdMask').classList.remove('hidden'); $('apOld').focus(); });
 }
 function resetMemberForm(){
   editingMember=null; $('memberForm').reset();
@@ -2826,7 +2881,7 @@ function renderDashboard(){
 }
 
 /* ---------- 管理后台 ---------- */
-const PAGE_TITLES={members:'注册账号',sysMember:'认定注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',duesAd:'会员开通',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录',wrongs:'错题记录'};
+const PAGE_TITLES={members:'注册账号',sysAccount:'系统账号',sysMember:'认定注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',duesAd:'会员开通',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录',wrongs:'错题记录'};
 function setBankExpanded(open){
   $('bankSub').classList.toggle('hidden',!open);
   $('bankParent').classList.toggle('open',open);
@@ -2844,6 +2899,11 @@ $('sideNav').addEventListener('click',e=>{
   }
   if(k==='members'){
     setMemberExpanded($('memberSub').classList.contains('hidden'));
+  }
+  else if(k==='sysAccount'){
+    if(!isAdmin()){ askAdmin(k); return; }
+    setMemberExpanded(true);
+    renderSysAccount(); show('sysAccount');
   }
   else if(k==='sysMember'||k==='selfMember'){
     if(!isAdmin()){ askAdmin(k); return; }
