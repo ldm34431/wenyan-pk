@@ -44,6 +44,7 @@
   .sub-menu { overflow:hidden; }
   .menu-item .ico { width:18px;text-align:center;font-size:15px; }
   .menu-item .arrow { margin-left:auto;font-size:12px;opacity:.6; }
+  .menu-badge { margin-left:6px;padding:1px 6px;border-radius:10px;background:var(--red);color:#fff;font-size:10px;font-weight:700;line-height:1.4;white-space:nowrap; }
   .side-data { display:flex;gap:6px;padding:9px 11px;border-top:1px solid var(--line); }
   .side-data-btn { flex:1;padding:6px 4px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:11px;cursor:pointer;white-space:nowrap; }
   .side-data-btn:hover { border-color:var(--brand);color:var(--brand); }
@@ -676,7 +677,7 @@
       <button class="menu-item parent" data-nav="members" id="memberNav"><span class="ico">♙</span>注册账号<span class="arrow">›</span></button>
       <div id="memberSub" class="sub-menu hidden">
         <button class="menu-item sub" data-nav="sysMember"><span class="ico">▤</span>系统注册<span class="arrow">›</span></button>
-        <button class="menu-item sub" data-nav="selfMember"><span class="ico">▤</span>自主注册<span class="arrow">›</span></button>
+        <button class="menu-item sub" data-nav="selfMember"><span class="ico">▤</span>自主注册<span class="menu-badge hidden" id="selfMemberBadge">+0</span><span class="arrow">›</span></button>
       </div>
       <button class="menu-item parent" data-nav="dues" id="duesNav"><span class="ico">¥</span>会费管理<span class="arrow">›</span></button>
       <div id="duesSub" class="sub-menu hidden">
@@ -1458,7 +1459,14 @@ function teacherSubject(t){
   if(!t)return null;
   return t.subject==='英语'?'english':'chinese';
 }
+function updateSelfBadge(){
+  const badge=$('selfMemberBadge'); if(!badge)return;
+  const n=(data.members||[]).filter(m=>m.verified===false).length;
+  badge.textContent='+'+n;
+  badge.classList.toggle('hidden',n===0||!isAdmin());
+}
 function updateNavByRole(){
+  updateSelfBadge();
   const showAdmin=isAdmin();
   // 数据导出/导入仅超级管理员可见
   const sideData=$('sideData'); if(sideData) sideData.classList.toggle('hidden',!showAdmin);
@@ -1569,6 +1577,7 @@ let data=loadData();
 function saveData(){
   try{ localStorage.setItem(KEY,JSON.stringify(data)); }
   catch(e){ toast('保存失败：本地存储空间不足'); }
+  updateSelfBadge();
 }
 const $=id=>document.getElementById(id);
 /* 数据导出/导入：用于本地与外网数据快照同步 */
