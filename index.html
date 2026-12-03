@@ -956,7 +956,7 @@
         </div>
         <div class="grid2">
           <div class="field"><label>广告标题</label><input id="adTitle" placeholder="如：开通会员，解锁全部功能"></div>
-          <div class="field"><label>联系方式</label><input id="adContact" placeholder="如：微信/手机 132-1611-2309"></div>
+          <div class="field"><label>联系方式</label><input id="adContact" placeholder="如：微信 LH1126888512"></div>
         </div>
         <div class="field" style="margin-top:12px"><label>广告文案</label><textarea id="adDesc" placeholder="输入会员开通宣传文案"></textarea></div>
         <div class="field" style="margin-top:12px"><label>会员费档位（每行一个，如：5元/30天）</label><textarea id="adPrices" class="ad-prices-input" placeholder="0元/3天&#10;5元/30天&#10;30元/180天&#10;50元/365天&#10;100元/终身VIP"></textarea></div>
@@ -1472,7 +1472,7 @@
       <div class="login-err" id="loginErr"></div>
       <div class="login-self"><button type="button" id="openSelfRegister">没有账号？自主注册 →</button></div>
       <div class="login-foot">账号由超级管理员统一管理，忘记密码请联系系统管理员</div>
-      <div class="login-contact">管理员联系方式<br><span>微信 / 手机：132-1611-2309</span></div>
+      <div class="login-contact">管理员联系方式<br><span>微信：LH1126888512</span></div>
     </form>
   </div>
 </div>
@@ -1811,7 +1811,7 @@ function applyTheme(key){
 }
 
 const NEW_TYPES=['虚词注释','文言翻译','字音字形','成语注释','语病修改'];
-const DEFAULT_AD={title:'开通会员，解锁全部功能',desc:'会员账号享完整题库、战绩统计与专属功能，欢迎加入。',contact:'微信 / 手机：132-1611-2309',enabled:true,prices:['0元/3天','5元/30天','30元/180天','50元/365天','100元/终身VIP']};
+const DEFAULT_AD={title:'开通会员，解锁全部功能',desc:'会员账号享完整题库、战绩统计与专属功能，欢迎加入。',contact:'微信：LH1126888512',enabled:true,prices:['0元/3天','5元/30天','30元/180天','50元/365天','100元/终身VIP']};
 function blankData(){ return {ver:11,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[],adConfig:{...DEFAULT_AD},wrongs:[],admins:[]}; }
 function normalize(d){
   d.config={...DEFAULT_CFG,...(d.config||{})};
