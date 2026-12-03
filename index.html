@@ -1457,6 +1457,8 @@ function teacherSubject(t){
 }
 function updateNavByRole(){
   const showAdmin=isAdmin();
+  // 数据导出/导入仅超级管理员可见
+  const sideData=$('sideData'); if(sideData) sideData.classList.toggle('hidden',!showAdmin);
   const nav=$('memberNav'); if(nav) nav.classList.toggle('hidden',!showAdmin);
   const sub=$('memberSub'); if(sub&&!showAdmin) sub.classList.add('hidden');
   const dues=$('duesNav'); if(dues) dues.classList.toggle('hidden',!showAdmin);
