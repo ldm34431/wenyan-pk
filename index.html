@@ -2561,7 +2561,7 @@ function renderSysAccount(){
   const superRow=`<tr class="admin-row">
     <td><span class="idx-num">1</span></td>
     <td><span class="admin-type-super">超级管理员</span></td>
-    <td class="cell-name"><div class="admin-name-wrap">系统内置<span class="admin-badge">SUPER ADMIN</span></div></td>
+    <td class="cell-name"><div class="admin-name-wrap"><span class="admin-badge">SUPER ADMIN</span></div></td>
     <td>${esc(data.config.adminUser||'admin')}</td>
     <td class="cell-pass">${esc(data.config.adminPassPlain||'—')}</td>
     <td><div class="admin-perms">${allPerms.map(n=>`<span class="admin-perm-tag">${n}</span>`).join('')}</div></td>
