@@ -397,6 +397,21 @@
   .dues-status { display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:2px;color:#e8c87a;font-weight:600;margin-bottom:10px; }
   .dues-pulse { width:7px;height:7px;border-radius:50%;background:#e8c87a;box-shadow:0 0 8px #e8c87a;animation:lbBlink 1.8s infinite; }
   .dues-hero h2 { margin:0 0 4px;font-size:22px;color:#fff;letter-spacing:2px; }
+  /* 会员开通广告横幅 */
+  .ad-banner { position:relative;overflow:hidden;margin-bottom:14px;padding:12px 20px;border-radius:10px;border:1px solid rgba(232,200,122,.4);background:linear-gradient(110deg,#3a2f12,#4a3a16 50%,#2c2a14);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 4px 16px rgba(90,70,20,.15); }
+  .ad-banner::before { content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(232,200,122,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(232,200,122,.06) 1px,transparent 1px);background-size:22px 22px;pointer-events:none; }
+  .ad-banner-main { position:relative;z-index:1;display:flex;align-items:center;gap:14px;flex-wrap:wrap; }
+  .ad-banner-tag { padding:3px 10px;border-radius:10px;background:rgba(232,200,122,.22);color:#f0d68f;font-size:10px;font-weight:700;letter-spacing:1px;white-space:nowrap; }
+  .ad-banner-title { font-size:15px;font-weight:700;letter-spacing:.5px; }
+  .ad-banner-desc { font-size:12px;color:rgba(255,255,255,.75); }
+  .ad-banner-contact { position:relative;z-index:1;padding:5px 14px;border-radius:14px;background:#e8c87a;color:#3a2f12;font-size:12px;font-weight:700;white-space:nowrap; }
+  .ad-banner-login { margin-bottom:18px;padding:10px 14px; }
+  .ad-banner-login .ad-banner-title { font-size:13px; }
+  .ad-banner-login .ad-banner-desc { font-size:11px; }
+  .ad-banner-preview { margin-bottom:0; }
+  .ad-preview-card { border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;background:var(--panel); }
+  .ad-preview-card h3 { margin:0 0 14px;font-size:15px;display:flex;align-items:center;gap:8px; }
+  .ad-enable-label { display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px; }
   .dues-hero p { margin:0;font-size:12px;color:rgba(255,255,255,.7); }
   .dues-tag { display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600; }
   .dues-tag.sys { background:rgba(76,141,255,.14);color:var(--blue-lt); }
@@ -683,6 +698,7 @@
       <div id="duesSub" class="sub-menu hidden">
         <button class="menu-item sub" data-nav="duesData"><span class="ico">▤</span>会费数据<span class="arrow">›</span></button>
         <button class="menu-item sub" data-nav="duesStats"><span class="ico">▤</span>会费统计<span class="arrow">›</span></button>
+        <button class="menu-item sub" data-nav="duesAd"><span class="ico">▤</span>会员开通<span class="arrow">›</span></button>
       </div>
     </div>
   </nav>
@@ -738,6 +754,7 @@
 
   <!-- 数据看板 -->
   <section id="dashboard" class="hidden">
+    <div class="ad-banner" id="dashAdBanner"></div>
     <div class="dash-hero tech-hero">
       <div class="tech-hero-grid"></div>
       <div class="tech-hero-glow"></div>
@@ -822,6 +839,34 @@
       <div class="table-wrap" style="max-height:280px">
         <table><thead><tr><th style="width:160px">时间</th><th>账号</th><th style="width:90px">充值天数</th><th style="width:100px">金额（元）</th><th>备注</th><th style="width:80px">操作</th></tr></thead><tbody id="payRecordsTable"></tbody></table>
       </div>
+    </div>
+  </section>
+
+  <!-- 会员开通广告页 -->
+  <section id="duesAd" class="hidden">
+    <div class="dues-hero">
+      <div class="dues-hero-grid"></div>
+      <div class="dues-hero-content">
+        <div class="dues-status"><span class="dues-pulse"></span>会员开通宣传管理</div>
+        <h2>会员开通</h2>
+        <p>编辑会员开通广告内容，展示于登录页与数据看板顶部</p>
+      </div>
+    </div>
+    <div class="ad-preview-card">
+      <h3><span class="tech-h3-bar"></span>广告预览</h3>
+      <div class="ad-banner ad-banner-preview" id="adPreview"></div>
+    </div>
+    <div class="dash-card tech-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <h3 style="margin:0"><span class="tech-h3-bar"></span>广告内容编辑</h3>
+        <button class="btn primary" id="saveAdConfig">保存广告内容</button>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>广告标题</label><input id="adTitle" placeholder="如：开通会员，解锁全部功能"></div>
+        <div class="field"><label>联系方式</label><input id="adContact" placeholder="如：微信/手机 132-1611-2309"></div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>广告文案</label><textarea id="adDesc" placeholder="输入会员开通宣传文案"></textarea></div>
+      <div class="field" style="margin-top:12px"><label class="ad-enable-label"><input type="checkbox" id="adEnabled"> 启用广告横幅（关闭后登录页与数据看板不再显示）</label></div>
     </div>
   </section>
 
@@ -1281,6 +1326,7 @@
   </div>
   <div class="login-side">
     <form id="loginForm" class="login-card">
+      <div class="ad-banner ad-banner-login" id="loginAdBanner"></div>
       <h2>登录趣课PK系统</h2>
       <p>请使用管理员账号登录</p>
       <div class="field"><label>账号 / 手机号</label><input id="loginUser" autocomplete="username" placeholder="请输入账号或手机号" required></div>
@@ -1455,7 +1501,7 @@ const SESSION_KEY='quke_pk_session';
 const ADMIN_KEY='quke_pk_admin';
 const TEACHER_KEY='quke_pk_teacher';
 const VIEW_KEY='quke_pk_view';
-const RESTORABLE_VIEWS=['setup','dashboard','members','duesData','duesStats','admin'];
+const RESTORABLE_VIEWS=['setup','dashboard','members','duesData','duesStats','duesAd','admin'];
 let pendingNav=null;
 function isAdmin(){
   try{ return sessionStorage.getItem(ADMIN_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
@@ -1533,7 +1579,8 @@ function applyTheme(key){
 }
 
 const NEW_TYPES=['虚词注释','文言翻译','字音字形','成语注释','语病修改'];
-function blankData(){ return {ver:8,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[]}; }
+const DEFAULT_AD={title:'开通会员，解锁全部功能',desc:'会员账号享完整题库、战绩统计与专属功能，欢迎加入。',contact:'微信 / 手机：132-1611-2309',enabled:true};
+function blankData(){ return {ver:9,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[],adConfig:{...DEFAULT_AD}}; }
 function normalize(d){
   d.config={...DEFAULT_CFG,...(d.config||{})};
   if(!d.config.adminUser) d.config.adminUser='admin';
@@ -1570,6 +1617,10 @@ function normalize(d){
     const hasWx=d.bank.some(q=>q.t==='文学常识');
     if(!hasWx) DEFAULT_BANK.filter(q=>q.t==='文学常识').forEach((q,i)=>d.bank.push({...q,id:'m8_wx_'+i}));
     d.ver=8;
+  }
+  if(d.ver<9){
+    d.adConfig={...DEFAULT_AD,...(d.adConfig||{})};
+    d.ver=9;
   }
   return d;
 }
@@ -1618,7 +1669,7 @@ $('importDataFile').addEventListener('change',e=>{
   reader.readAsText(file);
   e.target.value='';
 });
-const views={members:$('members'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
+const views={members:$('members'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),duesAd:$('duesAd'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
 function isLoggedIn(){
   if(!data.config.loginOn) return true;
   try{ return sessionStorage.getItem(SESSION_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
@@ -1668,10 +1719,11 @@ function restoreView(){
   let s=null;
   try{ s=JSON.parse(sessionStorage.getItem(VIEW_KEY)||'null'); }catch(e){}
   if(!s||!RESTORABLE_VIEWS.includes(s.view))return false;
-  if(currentTeacher()&&(s.view==='dashboard'||s.view==='members'||s.view==='duesData'||s.view==='duesStats'))return false;
+  if(currentTeacher()&&(s.view==='dashboard'||s.view==='members'||s.view==='duesData'||s.view==='duesStats'||s.view==='duesAd'))return false;
   if(s.view==='dashboard'){ renderDashboard(); show('dashboard'); }
   else if(s.view==='duesData'){ renderDuesData(); show('duesData'); }
   else if(s.view==='duesStats'){ renderDuesStats(); show('duesStats'); }
+  else if(s.view==='duesAd'){ renderDuesAd(); show('duesAd'); }
   else if(s.view==='members'){ renderMembers(); show('members'); }
   else if(s.view==='setup'){
     const ts=teacherSubject(currentTeacher()); if(ts) switchSubject(ts);
@@ -1703,6 +1755,7 @@ function show(name){
   else if(name==='dashboard') setActiveNav('dashboard');
   else if(name==='duesData') setActiveNav('duesData');
   else if(name==='duesStats') setActiveNav('duesStats');
+  else if(name==='duesAd') setActiveNav('duesAd');
   else if(name==='members') setActiveNav(memberMode==='self'?'selfMember':'sysMember');
   rememberView(name);
   window.scrollTo({top:0,behavior:'smooth'});
@@ -2590,6 +2643,29 @@ $('rechargeForm').addEventListener('submit',e=>{
   saveData(); $('rechargeForm').reset(); $('rechargeMask').classList.add('hidden');
   renderDuesStats(); toast(`充值成功：${account} +${days} 天，缴费 ¥${amount.toFixed(2)}`);
 });
+/* 会员开通广告 */
+function renderAdBanners(){
+  const cfg=data.adConfig||DEFAULT_AD;
+  const html=cfg.enabled?`<div class="ad-banner-main">
+      <span class="ad-banner-tag">会员开通</span>
+      <span class="ad-banner-title">${esc(cfg.title||'')}</span>
+      <span class="ad-banner-desc">${esc(cfg.desc||'')}</span>
+    </div><span class="ad-banner-contact">${esc(cfg.contact||'')}</span>`:'';
+  ['loginAdBanner','dashAdBanner','adPreview'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=html; });
+  const loginBanner=$('loginAdBanner'), dashBanner=$('dashAdBanner');
+  if(loginBanner) loginBanner.classList.toggle('hidden',!cfg.enabled);
+  if(dashBanner) dashBanner.classList.toggle('hidden',!cfg.enabled);
+}
+function renderDuesAd(){
+  const cfg=data.adConfig||DEFAULT_AD;
+  $('adTitle').value=cfg.title||''; $('adDesc').value=cfg.desc||''; $('adContact').value=cfg.contact||'';
+  $('adEnabled').checked=cfg.enabled!==false;
+  renderAdBanners();
+}
+$('saveAdConfig').addEventListener('click',()=>{
+  data.adConfig={title:$('adTitle').value.trim(),desc:$('adDesc').value.trim(),contact:$('adContact').value.trim(),enabled:$('adEnabled').checked};
+  saveData(); renderDuesAd(); toast('广告内容已保存');
+});
 function renderDashboard(){
   const t=currentTeacher();
   const bank=t?data.bank.filter(q=>!q.owner||q.owner===t.account):data.bank;
@@ -2633,7 +2709,7 @@ function renderDashboard(){
 }
 
 /* ---------- 管理后台 ---------- */
-const PAGE_TITLES={members:'注册账号',sysMember:'系统注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录'};
+const PAGE_TITLES={members:'注册账号',sysMember:'系统注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',duesAd:'会员开通',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录'};
 function setBankExpanded(open){
   $('bankSub').classList.toggle('hidden',!open);
   $('bankParent').classList.toggle('open',open);
@@ -2666,11 +2742,12 @@ $('sideNav').addEventListener('click',e=>{
   else if(k==='dues'){
     setDuesExpanded($('duesSub').classList.contains('hidden'));
   }
-  else if(k==='duesData'||k==='duesStats'){
+  else if(k==='duesData'||k==='duesStats'||k==='duesAd'){
     if(!isAdmin()){ toast('会费管理仅对超级管理员开放'); return; }
     setDuesExpanded(true);
     if(k==='duesData'){ renderDuesData(); show('duesData'); }
-    else{ renderDuesStats(); show('duesStats'); }
+    else if(k==='duesStats'){ renderDuesStats(); show('duesStats'); }
+    else{ renderDuesAd(); show('duesAd'); }
   }
   else if(k==='home'||k==='english'){
     const ts=teacherSubject(currentTeacher());
@@ -3057,7 +3134,7 @@ $('clearHistory').addEventListener('click',()=>{
   saveData(); renderHistory(); refreshSetup(); toast('记录已清空');
 });
 
-applyCfg(); syncLessons(); syncBookChips(); updateAccount(); updateTypeCounts(); updateNavByRole(); checkBlock();
+applyCfg(); syncLessons(); syncBookChips(); updateAccount(); updateTypeCounts(); updateNavByRole(); checkBlock(); renderAdBanners();
 if(!isLoggedIn()){ document.querySelector('.login-card p').textContent='请输入管理员账号与密码'; $('loginMask').classList.remove('hidden'); $('loginUser').focus(); }
 else if(!restoreView()){
   if(isAdmin()){ renderDashboard(); show('dashboard'); }
