@@ -342,6 +342,10 @@
   .member-table .subject-tag.cn { background:rgba(94,224,176,.14);color:var(--brand); }
   .member-table .subject-tag.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
   .wrong-answer { color:var(--green);font-weight:600;font-size:12px; }
+  .wrong-filters { flex-wrap:wrap;justify-content:flex-end; }
+  .wrong-date-range { display:inline-flex;align-items:center;gap:5px; }
+  .wrong-date-range input { padding:5px 7px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:12px; }
+  .wrong-date-sep { font-size:11px;color:var(--muted); }
   .member-table .admin-row { background:rgba(123,160,91,.06); }
   .member-table .admin-name-wrap { display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap; }
   .member-table .admin-badge { display:inline-block;padding:2px 8px;border-radius:10px;background:rgba(201,162,77,.16);color:var(--gold);font-size:10px;font-weight:600;letter-spacing:.5px; }
@@ -914,8 +918,14 @@
     <div class="dash-card tech-card">
       <div class="tech-card-head">
         <h3><span class="tech-h3-bar"></span>错题明细</h3>
-        <div class="row-actions">
+        <div class="row-actions wrong-filters">
           <select id="wrongSubjectFilter" style="padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:12px"><option value="">全部学科</option><option value="chinese">语文</option><option value="english">英语</option></select>
+          <span class="wrong-date-range">
+            <input type="date" id="wrongDateFrom" title="开始日期">
+            <span class="wrong-date-sep">至</span>
+            <input type="date" id="wrongDateTo" title="结束日期">
+          </span>
+          <button class="btn sm" id="exportWrongs" title="导出当前筛选条件下的错题记录">导出</button>
           <button class="btn sm danger" id="clearWrongs">清空记录</button>
         </div>
       </div>
@@ -3209,15 +3219,33 @@ $('saveCfg').addEventListener('click',()=>{
 window.addEventListener('beforeunload',e=>{ if(cfgEditing){ e.preventDefault(); e.returnValue=''; } });
 
 /* 错题记录 */
-function renderWrongs(){
+// 从「2026/12/3 18:45:00」提取 YYYY-MM-DD 用于日期比较
+function wrongDateStr(w){
+  const m=String(w.time||'').match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+  return m?`${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`:'';
+}
+// 当前筛选条件（权限 + 学科 + 时间段）下的错题，供渲染与导出共用
+function wrongFiltered(){
   const t=currentTeacher();
   const sf=$('wrongSubjectFilter')?$('wrongSubjectFilter').value:'';
-  const all=(data.wrongs||[]).filter(w=>t?w.account===t.account:true);
-  const list=all.filter(w=>!sf||subjectOf(w)===sf);
+  const from=$('wrongDateFrom')?$('wrongDateFrom').value:'';
+  const to=$('wrongDateTo')?$('wrongDateTo').value:'';
+  return (data.wrongs||[]).filter(w=>{
+    if(t&&w.account!==t.account)return false;
+    if(sf&&subjectOf(w)!==sf)return false;
+    const d=wrongDateStr(w);
+    if(from&&(!d||d<from))return false;
+    if(to&&(!d||d>to))return false;
+    return true;
+  });
+}
+function renderWrongs(){
+  const t=currentTeacher();
+  const list=wrongFiltered();
   $('wrongScope').textContent=t?'对战中您答错的题目将自动记录于此':'全系统对战中答错的题目自动归集';
-  $('wTotal').textContent=all.length;
-  $('wSubjects').textContent=new Set(all.map(subjectOf)).size;
-  const recent=all.length?(all[0].time||''):'';
+  $('wTotal').textContent=list.length;
+  $('wSubjects').textContent=new Set(list.map(subjectOf)).size;
+  const recent=list.length?(list[0].time||''):'';
   $('wRecent').textContent=recent?recent.slice(5,10):'—';
   $('wRecent').style.fontSize='17px';
   $('wrongList').innerHTML=list.length?list.map(w=>{
@@ -3231,7 +3259,7 @@ function renderWrongs(){
       <td>${esc(w.team||'—')}</td>
       <td><button class="btn sm danger delWrong" data-id="${esc(w.id)}">删除</button></td>
     </tr>`;
-  }).join(''):`<tr><td colspan="7" class="empty">${sf?'该学科暂无错题记录':'暂无错题记录，对战中答错的题目将自动记录'}</td></tr>`;
+  }).join(''):`<tr><td colspan="7" class="empty">暂无符合条件的错题记录（可调整学科或时间段）</td></tr>`;
   $('wrongCount').textContent=`共 ${list.length} 条错题记录`;
   $('wrongList').querySelectorAll('.delWrong').forEach(btn=>btn.addEventListener('click',()=>{
     if(!confirm('确认删除这条错题记录？'))return;
@@ -3248,6 +3276,28 @@ $('clearWrongs').addEventListener('click',()=>{
   saveData(); renderWrongs(); toast('错题记录已清空');
 });
 $('wrongSubjectFilter').addEventListener('change',renderWrongs);
+['wrongDateFrom','wrongDateTo'].forEach(id=>$(id).addEventListener('change',renderWrongs));
+$('exportWrongs').addEventListener('click',()=>{
+  const list=wrongFiltered();
+  if(!list.length){ toast('当前筛选条件下没有错题记录');return; }
+  const from=$('wrongDateFrom').value, to=$('wrongDateTo').value;
+  const range=(from||to)?`_${from||'起始'}_${to||'至今'}`:'';
+  const escCell=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const rows=list.map((w,i)=>`<tr>
+    <td>${i+1}</td><td>${escCell(w.time)}</td><td>${escCell(subjectOf(w)==='english'?'英语':'语文')}</td>
+    <td>${escCell(w.type)}</td><td>${escCell(w.q)}</td><td>${escCell(w.answer)}</td>
+    <td>${escCell(w.note)}</td><td>${escCell(w.src)}</td><td>${escCell(w.team)}</td><td>${escCell(w.account||'管理员')}</td>
+  </tr>`).join('');
+  const html=`<html><head><meta charset="UTF-8"></head><body><table border="1">
+    <tr><th>序号</th><th>时间</th><th>学科</th><th>题型</th><th>题目</th><th>正确答案</th><th>解析</th><th>出处</th><th>答题方</th><th>账号</th></tr>
+    ${rows}
+  </table></body></html>`;
+  const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`错题记录${range}.xls`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast(`已导出 ${list.length} 条错题记录`);
+});
 function historyScope(){
   const t=currentTeacher();
   return t?data.history.filter(h=>h.owner===t.account):data.history;
