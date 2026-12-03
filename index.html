@@ -714,6 +714,7 @@
       <button class="menu-item" data-nav="politicsPk"><span class="ico">▤</span>政治PK<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="geographyPk"><span class="ico">▤</span>地理PK<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="biologyPk"><span class="ico">▤</span>生物PK<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="chemistryPk"><span class="ico">▤</span>化学PK<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="history"><span class="ico">▤</span>战绩记录<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="wrongs"><span class="ico">▤</span>错题记录<span class="arrow">›</span></button>
     </div>
@@ -1587,7 +1588,8 @@ const SUBJECTS={
   history:{id:'history',name:'历史',nav:'historyPk',grades:GRADES,topics:[{key:'history',name:'历史专题',types:['历史选择'],tip:'历史PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
   politics:{id:'politics',name:'政治',nav:'politicsPk',grades:GRADES,topics:[{key:'politics',name:'政治专题',types:['政治选择'],tip:'政治PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
   geography:{id:'geography',name:'地理',nav:'geographyPk',grades:GRADES,topics:[{key:'geography',name:'地理专题',types:['地理选择'],tip:'地理PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
-  biology:{id:'biology',name:'生物',nav:'biologyPk',grades:GRADES,topics:[{key:'biology',name:'生物专题',types:['生物选择'],tip:'生物PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'}
+  biology:{id:'biology',name:'生物',nav:'biologyPk',grades:GRADES,topics:[{key:'biology',name:'生物专题',types:['生物选择'],tip:'生物PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
+  chemistry:{id:'chemistry',name:'化学',nav:'chemistryPk',grades:GRADES,topics:[{key:'chemistry',name:'化学专题',types:['化学选择'],tip:'化学PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'}
 };
 const ALL_TYPES=[...new Set(Object.values(SUBJECTS).flatMap(s=>s.topics.flatMap(t=>t.types)))];
 function allSubjectTypes(){ return subCfg().topics.flatMap(t=>t.types); }
@@ -1612,7 +1614,7 @@ const VIEW_KEY='quke_pk_view';
 // 管理员可分配的功能模块
 const ADMIN_MODULES=[
   {id:'dashboard',name:'数据看板',nav:['dashboard']},
-  {id:'pk',name:'学科PK设置',nav:['home','english','historyPk','politicsPk','geographyPk','biologyPk']},
+  {id:'pk',name:'学科PK设置',nav:['home','english','historyPk','politicsPk','geographyPk','biologyPk','chemistryPk']},
   {id:'bank',name:'题库管理',nav:['bank','sysBank','teacherBank']},
   {id:'members',name:'注册账号',nav:['members','sysAccount','sysMember','selfMember']},
   {id:'dues',name:'会费管理',nav:['dues','duesData','duesStats','duesAd']},
@@ -2864,9 +2866,11 @@ $('loginForm').addEventListener('submit',e=>{
   const dest=pendingNav; pendingNav=null;
   if(dest==='members'){ renderMembers(); show('members'); }
   else if(currentAdmin()){
-    // 分权管理员：进入有权限的第一个模块
+    // 学科管理员：直接进入其绑定学科的PK；普通分权管理员进入有权限的第一个模块
+    const as=adminSubject();
+    const bound=as?SUBJECTS[as]:null;
     const first=ADMIN_MODULES.find(m=>hasPerm(m.id));
-    const nav=first?first.nav[0]:'dashboard';
+    const nav=bound?bound.nav:(first?first.nav[0]:'dashboard');
     if(nav==='dashboard'){ renderDashboard(); show('dashboard'); }
     else if(nav==='home'||nav==='english'||SUBJECTS&&Object.values(SUBJECTS).some(s=>s.nav===nav)){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
