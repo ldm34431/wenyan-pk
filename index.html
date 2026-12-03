@@ -411,8 +411,15 @@
   .ad-banner-login .ad-banner-title { font-size:13px; }
   .ad-banner-login .ad-banner-desc { font-size:11px; }
   .ad-banner-preview { margin-bottom:0; }
-  .ad-preview-card { border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;background:var(--panel); }
-  .ad-preview-card h3 { margin:0 0 14px;font-size:15px;display:flex;align-items:center;gap:8px; }
+  .ad-manage-grid { display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start;margin-bottom:16px; }
+  .ad-manage-grid .dash-card { margin-bottom:0; }
+  .ad-preview-tip { margin:0 0 12px;font-size:12px;color:var(--muted); }
+  .ad-preview-note { display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:12px 14px;border-radius:9px;background:var(--brand-soft);border:1px solid rgba(90,180,150,.2); }
+  .ad-note-ico { font-size:16px;color:var(--brand);line-height:1.2; }
+  .ad-preview-note b { font-size:12px;color:var(--txt); }
+  .ad-preview-note p { margin:4px 0 0;font-size:11px;color:var(--muted);line-height:1.6; }
+  .ad-prices-input { min-height:118px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.7; }
+  .ad-edit-foot { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);flex-wrap:wrap; }
   .ad-enable-label { display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px; }
   .dues-hero p { margin:0;font-size:12px;color:rgba(255,255,255,.7); }
   .dues-tag { display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600; }
@@ -666,6 +673,7 @@
     .zones { grid-template-columns:1fr; } .controls { grid-template-columns:1fr 1fr; }
     .qpanel { padding:14px;gap:11px; }
     .grid2,.grid4,.config-grid,.stat-grid,.dash-grid { grid-template-columns:1fr 1fr; }
+    .ad-manage-grid { grid-template-columns:1fr; }
     .bar-row { grid-template-columns:82px 1fr 34px;gap:8px; }
   }
 </style>
@@ -851,25 +859,38 @@
       <div class="dues-hero-content">
         <div class="dues-status"><span class="dues-pulse"></span>会员开通宣传管理</div>
         <h2>会员开通</h2>
-        <p>编辑会员开通广告内容，展示于登录页与数据看板顶部</p>
+        <p>编辑会员开通广告内容与资费档位，展示于数据看板顶部</p>
       </div>
     </div>
-    <div class="ad-preview-card">
-      <h3><span class="tech-h3-bar"></span>广告预览</h3>
-      <div class="ad-banner ad-banner-preview" id="adPreview"></div>
-    </div>
-    <div class="dash-card tech-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <h3 style="margin:0"><span class="tech-h3-bar"></span>广告内容编辑</h3>
-        <button class="btn primary" id="saveAdConfig">保存广告内容</button>
+    <div class="ad-manage-grid">
+      <div class="dash-card tech-card ad-edit-card">
+        <div class="tech-card-head">
+          <h3><span class="tech-h3-bar"></span>广告内容编辑</h3>
+          <span class="tech-card-tag">CONTENT EDITOR</span>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>广告标题</label><input id="adTitle" placeholder="如：开通会员，解锁全部功能"></div>
+          <div class="field"><label>联系方式</label><input id="adContact" placeholder="如：微信/手机 132-1611-2309"></div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>广告文案</label><textarea id="adDesc" placeholder="输入会员开通宣传文案"></textarea></div>
+        <div class="field" style="margin-top:12px"><label>会员费档位（每行一个，如：5元/30天）</label><textarea id="adPrices" class="ad-prices-input" placeholder="0元/3天&#10;5元/30天&#10;30元/180天&#10;50元/365天&#10;100元/终身VIP"></textarea></div>
+        <div class="ad-edit-foot">
+          <label class="ad-enable-label"><input type="checkbox" id="adEnabled"> 启用广告横幅（关闭后数据看板不再显示）</label>
+          <button class="btn primary" id="saveAdConfig">保存广告内容</button>
+        </div>
       </div>
-      <div class="grid2">
-        <div class="field"><label>广告标题</label><input id="adTitle" placeholder="如：开通会员，解锁全部功能"></div>
-        <div class="field"><label>联系方式</label><input id="adContact" placeholder="如：微信/手机 132-1611-2309"></div>
+      <div class="dash-card tech-card ad-preview-card">
+        <div class="tech-card-head">
+          <h3><span class="tech-h3-bar"></span>效果预览</h3>
+          <span class="tech-card-tag">LIVE PREVIEW</span>
+        </div>
+        <p class="ad-preview-tip">以下是数据看板顶部的实际展示效果：</p>
+        <div class="ad-banner ad-banner-preview" id="adPreview"></div>
+        <div class="ad-preview-note">
+          <span class="ad-note-ico">◈</span>
+          <div><b>资费档位说明</b><p>会员费档位同时用于「会费统计 → 充值缴纳」的下拉选项，选择后自动填入天数与金额。</p></div>
+        </div>
       </div>
-      <div class="field" style="margin-top:12px"><label>广告文案</label><textarea id="adDesc" placeholder="输入会员开通宣传文案"></textarea></div>
-      <div class="field" style="margin-top:12px"><label>会员费档位（每行一个，如：5元/30天）</label><textarea id="adPrices" placeholder="0元/3天&#10;5元/30天&#10;30元/180天&#10;50元/365天&#10;100元/终身VIP"></textarea></div>
-      <div class="field" style="margin-top:12px"><label class="ad-enable-label"><input type="checkbox" id="adEnabled"> 启用广告横幅（关闭后数据看板不再显示）</label></div>
     </div>
   </section>
 
