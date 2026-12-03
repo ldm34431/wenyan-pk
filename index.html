@@ -3262,6 +3262,10 @@ function renderWrongs(){
   }).join(''):`<tr><td colspan="7" class="empty">暂无符合条件的错题记录（可调整学科或时间段）</td></tr>`;
   $('wrongCount').textContent=`共 ${list.length} 条错题记录`;
   $('wrongList').querySelectorAll('.delWrong').forEach(btn=>btn.addEventListener('click',()=>{
+    const target=(data.wrongs||[]).find(w=>w.id===btn.dataset.id);
+    if(!target)return;
+    const t=currentTeacher();
+    if(t&&target.account!==t.account){ toast('只能删除自己账号下的错题');return; }
     if(!confirm('确认删除这条错题记录？'))return;
     data.wrongs=(data.wrongs||[]).filter(w=>w.id!==btn.dataset.id);
     saveData(); renderWrongs(); toast('错题记录已删除');
