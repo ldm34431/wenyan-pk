@@ -1825,11 +1825,12 @@ function updateNavByRole(){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
       if(s) show=show&&s.id===as;
     }
-    // 教师学科隔离
+    // 教师：学科隔离 + 隐藏注册管理与会员管理
     const t=currentTeacher(), ts=teacherSubject(t);
     if(ts){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
       if(s) show=show&&s.id===ts;
+      if(['members','sysMember','selfMember','dues','duesData','duesStats','duesAd','sysAccount'].includes(nav))show=false;
     }
     el.classList.toggle('hidden',!show);
   });
