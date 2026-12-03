@@ -509,11 +509,6 @@
   #dashboard .dash-card h3 { font-size:13px; }
   #dashboard .bar-row { margin-bottom:5px;font-size:12px;grid-template-columns:96px 1fr 38px;gap:9px; }
   /* 数据看板科技感图表 */
-  .dash-toolbar { display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 14px;margin-bottom:12px;border-radius:9px;border:1px solid rgba(90,220,190,.25);background:linear-gradient(100deg,rgba(18,36,58,.9),rgba(18,48,46,.85));color:#cfe8dd;flex-wrap:wrap; }
-  .dash-toolbar-left { display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.3px; }
-  .dash-toolbar-right { display:flex;align-items:center;gap:12px; }
-  .dash-toolbar .badge { padding:4px 12px;border-radius:12px;background:linear-gradient(135deg,#2e9e7b,#1d6f66);color:#fff;font-size:11px;white-space:nowrap; }
-  .tool-clock { font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:1px;color:#7fe6c4; }
   .dash-chart-grid { display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start; }
   .dash-chart-grid .dash-card { margin-bottom:0; }
   .chart-card { min-height:206px; }
@@ -842,10 +837,6 @@
   <!-- 数据看板 -->
   <section id="dashboard" class="hidden">
     <div class="ad-banner" id="dashAdBanner"></div>
-    <div class="dash-toolbar">
-      <div class="dash-toolbar-left"><span class="tech-pulse"></span><span id="dashScope">当前展示全系统数据</span></div>
-      <div class="dash-toolbar-right"><span class="badge" id="dashBadge">超级管理员</span><span class="tool-clock" id="techClock">--:--:--</span></div>
-    </div>
     <div class="stat-grid tech-stats dash-stats">
       <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">♙</span><span class="tech-stat-tag" id="dMemberTag">账号</span></div><b id="dMemberCount">0</b><span id="dMemberLabel">注册账号数</span></div>
       <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">▤</span><span class="tech-stat-tag">题库</span></div><b id="dTotal">0</b><span>可用题目</span></div>
@@ -2979,11 +2970,6 @@ $('logoutBtn').addEventListener('click',e=>{
   $('blockMask').classList.add('hidden');
 });
 
-function updateTechClock(){
-  const el=$('techClock'); if(!el)return;
-  el.textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false});
-}
-setInterval(updateTechClock,1000); updateTechClock();
 // 会费数据作用域：学科管理员仅限本科已实名老师账号及其缴费记录
 function duesScope(){
   const as=adminSubject();
@@ -3151,8 +3137,6 @@ function renderDashboard(){
     seenQ.add(key); uniqBank.push(q);
   });
   const hist=historyScope();
-  $('dashScope').textContent=ss?`仅统计${subjectLabel(ss)}学科的题库与战绩数据`:(t?'仅统计您本人的题库与战绩数据':'当前展示全系统的题库与战绩数据');
-  $('dashBadge').textContent=t?'教师账号':(adminSubject()?'学科管理员':'超级管理员');
   $('dMemberTag').textContent=(t||ss)?'我的':'账号';
   $('dMemberCount').textContent=(t||ss)?bank.length:data.members.length;
   $('dMemberLabel').textContent=(t||ss)?'我的题目数':'注册账号数';
