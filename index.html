@@ -418,6 +418,14 @@
   .ad-price { padding:4px 10px;border-radius:6px;background:rgba(232,200,122,.13);border:1px solid rgba(232,200,122,.28);color:#f0d68f;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap; }
   .ad-banner-contact { padding:7px 16px;border-radius:16px;background:linear-gradient(135deg,#e8c87a,#c9a44e);color:#2c2410;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 10px rgba(232,200,122,.25); }
   .ad-banner-preview { margin-bottom:0; }
+  .sys-account-grid { display:grid;grid-template-columns:1fr 1.2fr;gap:16px;align-items:start;margin-bottom:16px; }
+  .sys-account-grid .dash-card { margin-bottom:0; }
+  .sys-account-grid .tech-card-head .btn { margin-left:auto; }
+  .admin-perms { display:flex;flex-wrap:wrap;gap:4px; }
+  .admin-perm-tag { padding:2px 7px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-size:10px;white-space:nowrap; }
+  .perm-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px; }
+  .perm-item { display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12px;cursor:pointer; }
+  .perm-item input { accent-color:var(--brand); }
   .ad-manage-grid { display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start;margin-bottom:16px; }
   .ad-manage-grid .dash-card { margin-bottom:0; }
   .ad-preview-tip { margin:0 0 12px;font-size:12px;color:var(--muted); }
@@ -680,7 +688,7 @@
     .zones { grid-template-columns:1fr; } .controls { grid-template-columns:1fr 1fr; }
     .qpanel { padding:14px;gap:11px; }
     .grid2,.grid4,.config-grid,.stat-grid,.dash-grid { grid-template-columns:1fr 1fr; }
-    .ad-manage-grid { grid-template-columns:1fr; }
+    .ad-manage-grid,.sys-account-grid { grid-template-columns:1fr; }
     .bar-row { grid-template-columns:82px 1fr 34px;gap:8px; }
   }
 </style>
@@ -780,25 +788,35 @@
     <div class="dues-hero">
       <div class="dues-hero-grid"></div>
       <div class="dues-hero-content">
-        <div class="dues-status"><span class="dues-pulse"></span>系统内置账号</div>
+        <div class="dues-status"><span class="dues-pulse"></span>系统账号与权限管理</div>
         <h2>系统账号</h2>
-        <p>超级管理员账号由系统内置，拥有全部管理权限</p>
+        <p>超级管理员拥有全部权限；分权管理员按勾选模块授权</p>
       </div>
     </div>
-    <div class="dash-card tech-card" style="max-width:720px">
-      <div class="tech-card-head">
-        <h3><span class="tech-h3-bar"></span>超级管理员</h3>
-        <span class="tech-card-tag">SUPER ADMIN</span>
-      </div>
-      <div class="grid2">
+    <div class="sys-account-grid">
+      <div class="dash-card tech-card">
+        <div class="tech-card-head">
+          <h3><span class="tech-h3-bar"></span>超级管理员</h3>
+          <span class="tech-card-tag">SUPER ADMIN</span>
+        </div>
         <div class="field"><label>登录账号</label><input id="sysAdminUser" readonly style="color:var(--txt);font-weight:600"></div>
-        <div class="field"><label>登录密码</label><input id="sysAdminPass" readonly style="color:var(--muted);letter-spacing:2px"></div>
+        <div class="field" style="margin-top:12px"><label>登录密码</label><input id="sysAdminPass" readonly style="color:var(--muted);letter-spacing:2px"></div>
+        <div class="row-actions" style="margin-top:18px;justify-content:flex-start">
+          <button class="btn primary" id="editSysAccount">修改账号</button>
+          <button class="btn" id="changeAdminPwd2">修改密码</button>
+        </div>
+        <p class="note" style="margin-top:14px">超级管理员由系统内置，不可删除，始终拥有全部权限。</p>
       </div>
-      <div class="row-actions" style="margin-top:18px;justify-content:flex-start">
-        <button class="btn primary" id="editSysAccount">修改账号</button>
-        <button class="btn" id="changeAdminPwd2">修改密码</button>
+      <div class="dash-card tech-card">
+        <div class="tech-card-head">
+          <h3><span class="tech-h3-bar"></span>分权管理员</h3>
+          <button class="btn sm primary" id="addSubAdmin">+ 新增管理员</button>
+        </div>
+        <div class="table-wrap" style="max-height:360px">
+          <table><thead><tr><th>姓名</th><th>账号</th><th>授权模块</th><th style="width:140px">操作</th></tr></thead><tbody id="subAdminList"></tbody></table>
+        </div>
+        <p class="note" style="margin-top:12px">分权管理员仅可访问被授权的模块，无法管理系统账号。</p>
       </div>
-      <p class="note" style="margin-top:14px">修改后请使用新的账号或密码登录。教师账号的科目数据不受影响。</p>
     </div>
   </section>
 
@@ -1266,6 +1284,22 @@
     </div>
   </form>
 </div>
+<div id="subAdminMask" class="modal-mask hidden">
+  <form id="subAdminForm" class="modal-box">
+    <h2 id="subAdminTitle">新增分权管理员</h2>
+    <p class="modal-desc">设置账号信息并勾选可访问的模块权限。分权管理员无法管理系统账号。</p>
+    <div class="grid2">
+      <div class="field"><label>姓名</label><input id="safName" placeholder="如：教务老师" required></div>
+      <div class="field"><label>登录账号</label><input id="safAccount" placeholder="登录账号" required minlength="2"></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>登录密码</label><input id="safPass" type="password" placeholder="至少 4 位" required minlength="4"></div>
+    <div class="field" style="margin-top:12px"><label>功能权限（勾选可访问模块）</label><div class="perm-grid" id="permGrid"></div></div>
+    <div class="modal-foot" style="margin-top:18px">
+      <button class="btn" type="button" id="safSubCancel">取消</button>
+      <button class="btn primary" type="submit" id="safSubSubmit">确认新增</button>
+    </div>
+  </form>
+</div>
 <div id="memberImportMask" class="modal-mask hidden">
   <div class="modal-box">
     <h2>模板导入账号</h2>
@@ -1586,12 +1620,47 @@ function hashPass(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.char
 const DEFAULT_CFG={blue:'蓝队',red:'红队',seconds:5,count:15,mode:'grab',theme:'matcha',loginOn:true,adminUser:'admin',adminPass:hashPass('123456'),adminPassPlain:'123456'};
 const SESSION_KEY='quke_pk_session';
 const ADMIN_KEY='quke_pk_admin';
+const ADMIN_ID_KEY='quke_pk_admin_id';
 const TEACHER_KEY='quke_pk_teacher';
 const VIEW_KEY='quke_pk_view';
+// 管理员可分配的功能模块
+const ADMIN_MODULES=[
+  {id:'dashboard',name:'数据看板',nav:['dashboard']},
+  {id:'pk',name:'学科PK设置',nav:['home','english','historyPk','politicsPk','geographyPk','biologyPk']},
+  {id:'bank',name:'题库管理',nav:['bank','sysBank','teacherBank']},
+  {id:'members',name:'注册账号',nav:['members','sysAccount','sysMember','selfMember']},
+  {id:'dues',name:'会费管理',nav:['dues','duesData','duesStats','duesAd']},
+  {id:'history',name:'战绩记录',nav:['history']},
+  {id:'wrongs',name:'错题记录',nav:['wrongs']}
+];
 const RESTORABLE_VIEWS=['setup','dashboard','members','duesData','duesStats','duesAd','admin'];
 let pendingNav=null;
-function isAdmin(){
+// 超级管理员（config 中账号）
+function isSuperAdmin(){
   try{ return sessionStorage.getItem(ADMIN_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
+}
+// 分权管理员（data.admins 中账号）
+function currentAdmin(){
+  if(isSuperAdmin())return null;
+  try{
+    const id=sessionStorage.getItem(ADMIN_ID_KEY);
+    return id?(data.admins||[]).find(a=>a.id===id)||null:null;
+  }catch(e){ return null; }
+}
+function isAdmin(){ return isSuperAdmin()||!!currentAdmin(); }
+// 是否有某模块权限：超管全有，分权管理员按勾选
+function hasPerm(mod){
+  if(isSuperAdmin())return true;
+  const a=currentAdmin();
+  return !!a&&Array.isArray(a.perms)&&a.perms.includes(mod);
+}
+function hasNavPerm(nav){
+  if(isSuperAdmin())return true;
+  if(currentAdmin()){
+    const mod=ADMIN_MODULES.find(m=>m.nav.includes(nav));
+    return mod?hasPerm(mod.id):true;
+  }
+  return true; // 教师：菜单由学科隔离逻辑处理
 }
 function currentTeacher(){
   if(isAdmin())return null;
@@ -1612,18 +1681,32 @@ function updateSelfBadge(){
 }
 function updateNavByRole(){
   updateSelfBadge();
-  const showAdmin=isAdmin();
+  const showAdmin=isAdmin(), superAdmin=isSuperAdmin();
   // 数据导出/导入仅超级管理员可见
-  const sideData=$('sideData'); if(sideData) sideData.classList.toggle('hidden',!showAdmin);
-  const nav=$('memberNav'); if(nav) nav.classList.toggle('hidden',!showAdmin);
-  const sub=$('memberSub'); if(sub&&!showAdmin) sub.classList.add('hidden');
-  const dues=$('duesNav'); if(dues) dues.classList.toggle('hidden',!showAdmin);
-  const duesSub=$('duesSub'); if(duesSub&&!showAdmin) duesSub.classList.add('hidden');
-  // 学科隔离：老师只显示自己学科的PK菜单
-  const t=currentTeacher(), ts=teacherSubject(t);
-  Object.values(SUBJECTS).forEach(s=>{
-    const nav=document.querySelector(`#sideNav [data-nav="${s.nav}"]`);
-    if(nav) nav.classList.toggle('hidden',!!ts&&ts!==s.id);
+  const sideData=$('sideData'); if(sideData) sideData.classList.toggle('hidden',!superAdmin);
+  // 所有菜单按权限过滤（教师按学科隔离，分权管理员按勾选模块）
+  document.querySelectorAll('#sideNav .menu-item[data-nav]').forEach(el=>{
+    const nav=el.dataset.nav;
+    let show=true;
+    if(nav==='sysAccount') show=superAdmin; // 系统账号仅超管
+    else show=hasNavPerm(nav);
+    // 教师学科隔离
+    const t=currentTeacher(), ts=teacherSubject(t);
+    if(ts){
+      const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
+      if(s) show=show&&s.id===ts;
+      if(!ADMIN_MODULES.some(m=>m.nav.includes(nav)))show=show; // 教师可见的公共菜单
+    }
+    el.classList.toggle('hidden',!show);
+  });
+  // 父菜单无可见子项时隐藏
+  [['memberNav','memberSub'],['duesNav','duesSub'],['bankParent','bankSub']].forEach(([p,s])=>{
+    const pEl=$(p), sEl=$(s);
+    if(pEl&&sEl){
+      const anyChild=[...sEl.querySelectorAll('.menu-item')].some(c=>!c.classList.contains('hidden'));
+      pEl.classList.toggle('hidden',!anyChild);
+      if(!anyChild)sEl.classList.add('hidden');
+    }
   });
 }
 function setDuesExpanded(open){
@@ -1668,7 +1751,7 @@ function applyTheme(key){
 
 const NEW_TYPES=['虚词注释','文言翻译','字音字形','成语注释','语病修改'];
 const DEFAULT_AD={title:'开通会员，解锁全部功能',desc:'会员账号享完整题库、战绩统计与专属功能，欢迎加入。',contact:'微信 / 手机：132-1611-2309',enabled:true,prices:['0元/3天','5元/30天','30元/180天','50元/365天','100元/终身VIP']};
-function blankData(){ return {ver:10,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[],adConfig:{...DEFAULT_AD},wrongs:[]}; }
+function blankData(){ return {ver:11,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[],adConfig:{...DEFAULT_AD},wrongs:[],admins:[]}; }
 function normalize(d){
   d.config={...DEFAULT_CFG,...(d.config||{})};
   if(!d.config.adminUser) d.config.adminUser='admin';
@@ -1713,6 +1796,10 @@ function normalize(d){
   if(d.ver<10){
     if(!Array.isArray(d.wrongs)) d.wrongs=[];
     d.ver=10;
+  }
+  if(d.ver<11){
+    if(!Array.isArray(d.admins)) d.admins=[];
+    d.ver=11;
   }
   return d;
 }
@@ -1764,13 +1851,22 @@ $('importDataFile').addEventListener('change',e=>{
 const views={members:$('members'),sysAccount:$('sysAccount'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),duesAd:$('duesAd'),wrongs:$('wrongs'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
 function isLoggedIn(){
   if(!data.config.loginOn) return true;
-  try{ return sessionStorage.getItem(SESSION_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
+  if(isAdmin())return true; // 超管与分权管理员
+  try{
+    const s=sessionStorage.getItem(SESSION_KEY);
+    if(s===hashPass(data.config.adminUser+'|'+data.config.adminPass))return true;
+    // 分权管理员签名
+    const a=currentAdmin(); if(a&&s===hashPass(a.account+'|'+a.pass))return true;
+    // 教师：用其登录时记录的签名
+    const t=currentTeacher(); return !!t;
+  }catch(e){ return false; }
 }
 function updateAccount(){
   const teacher=currentTeacher();
   const signed=isAdmin()||teacher||sessionStorage.getItem(SESSION_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass);
-  $('accountName').textContent=teacher?(teacher.name||'教师'):signed?'系统管理员':'未登录';
-  $('accountRole').textContent=teacher?'教师账号':signed?'系统超级管理员':'点击登录以管理';
+  const subAdmin=currentAdmin();
+  $('accountName').textContent=teacher?(teacher.name||'教师'):subAdmin?(subAdmin.name||subAdmin.account):signed?'系统管理员':'未登录';
+  $('accountRole').textContent=teacher?'教师账号':subAdmin?'管理员（分权）':signed?'系统超级管理员':'点击登录以管理';
   $('accountDot').style.background=signed?'var(--brand)':'var(--muted)';
   $('accountAvatar').textContent=teacher?'趣':'系';
   $('logoutBtn').style.visibility=signed?'visible':'hidden';
@@ -2474,10 +2570,63 @@ function checkBlock(){
 }
 document.addEventListener('click',e=>{ if(e.target&&e.target.id==='blockLogout') $('logoutBtn').click(); });
 /* 系统账号（超级管理员）管理 */
+let editingSubAdmin=null;
 function renderSysAccount(){
   $('sysAdminUser').value=data.config.adminUser||'admin';
   $('sysAdminPass').value=data.config.adminPassPlain||'—';
+  // 分权管理员列表
+  const admins=data.admins||[];
+  $('subAdminList').innerHTML=admins.length?admins.map(a=>{
+    const perms=Array.isArray(a.perms)?a.perms:[];
+    const tags=perms.length?perms.map(p=>{const m=ADMIN_MODULES.find(m=>m.id===p);return m?`<span class="admin-perm-tag">${m.name}</span>`:'';}).join(''):'<span class="cell-none">无权限</span>';
+    return `<tr><td class="cell-name">${esc(a.name||'—')}</td><td>${esc(a.account||'—')}</td><td><div class="admin-perms">${tags}</div></td>
+      <td><div class="row-actions"><button class="btn sm editSubAdmin" data-id="${esc(a.id)}">编辑</button><button class="btn sm danger delSubAdmin" data-id="${esc(a.id)}">删除</button></div></td></tr>`;
+  }).join(''):'<tr><td colspan="4" class="empty">暂无分权管理员，点击右上角新增</td></tr>';
+  $('subAdminList').querySelectorAll('.editSubAdmin').forEach(btn=>btn.addEventListener('click',()=>openSubAdminForm(btn.dataset.id)));
+  $('subAdminList').querySelectorAll('.delSubAdmin').forEach(btn=>btn.addEventListener('click',()=>{
+    const a=(data.admins||[]).find(x=>x.id===btn.dataset.id); if(!a)return;
+    if(!confirm(`确认删除管理员「${a.name||a.account}」？删除后该账号将无法登录。`))return;
+    data.admins=(data.admins||[]).filter(x=>x.id!==a.id);
+    saveData(); renderSysAccount(); toast('管理员已删除');
+  }));
 }
+function openSubAdminForm(id){
+  editingSubAdmin=id||null;
+  const a=id?(data.admins||[]).find(x=>x.id===id):null;
+  $('subAdminTitle').textContent=a?'编辑分权管理员':'新增分权管理员';
+  $('safSubSubmit').textContent=a?'保存修改':'确认新增';
+  $('safName').value=a?a.name||'':'';
+  $('safAccount').value=a?a.account||'':'';
+  $('safPass').value='';
+  $('safPass').required=!a;
+  const perms=a&&Array.isArray(a.perms)?a.perms:(a?[]:ADMIN_MODULES.map(m=>m.id));
+  $('permGrid').innerHTML=ADMIN_MODULES.map(m=>`<label class="perm-item"><input type="checkbox" value="${m.id}" ${perms.includes(m.id)?'checked':''}> ${m.name}</label>`).join('');
+  $('subAdminMask').classList.remove('hidden');
+}
+$('addSubAdmin').addEventListener('click',()=>openSubAdminForm(null));
+$('safSubCancel').addEventListener('click',()=>{ $('subAdminMask').classList.add('hidden'); editingSubAdmin=null; });
+$('subAdminForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('safName').value.trim(), account=$('safAccount').value.trim(), pass=$('safPass').value;
+  const perms=[...$('permGrid').querySelectorAll('input:checked')].map(c=>c.value);
+  if(!name){ alert('请填写姓名');return; }
+  if(account.length<2){ alert('账号名至少 2 位');return; }
+  if(!editingSubAdmin&&pass.length<4){ alert('密码至少 4 位');return; }
+  if(account===data.config.adminUser||(data.members||[]).some(m=>m.account===account)){ alert('该账号名已被占用');return; }
+  if((data.admins||[]).some(a=>a.account===account&&a.id!==editingSubAdmin)){ alert('该管理员账号已存在');return; }
+  if(!perms.length){ alert('请至少勾选一个功能权限');return; }
+  if(!Array.isArray(data.admins))data.admins=[];
+  const wasEditing=!!editingSubAdmin;
+  if(wasEditing){
+    const a=data.admins.find(x=>x.id===editingSubAdmin); if(!a)return;
+    a.name=name; a.account=account; a.perms=perms;
+    if(pass){ a.pass=hashPass(pass); a.passPlain=pass; }
+  }else{
+    data.admins.push({id:'sa'+Date.now(),name,account,pass:hashPass(pass),passPlain:pass,perms,created:Date.now()});
+  }
+  saveData(); $('subAdminMask').classList.add('hidden'); editingSubAdmin=null;
+  renderSysAccount(); toast(wasEditing?'管理员已更新':'管理员已新增');
+});
 $('editSysAccount').addEventListener('click',()=>{ $('sysAccountForm').reset(); $('sysAccountMask').classList.remove('hidden'); $('safNew').focus(); });
 $('changeAdminPwd2').addEventListener('click',()=>{ $('adminPwdForm').reset(); $('adminPwdMask').classList.remove('hidden'); $('apOld').focus(); });
 $('safCancel').addEventListener('click',()=>{ $('sysAccountForm').reset(); $('sysAccountMask').classList.add('hidden'); });
@@ -2639,18 +2788,44 @@ $('loginForm').addEventListener('submit',e=>{
   e.preventDefault();
   const acc=$('loginUser').value.trim(), raw=$('loginPass').value, ph=hashPass(raw);
   const isAdminLogin=acc===data.config.adminUser && ph===data.config.adminPass;
-  const teacher=isAdminLogin?null:data.members.find(m=>(m.account===acc||(m.phone&&m.phone===acc))&&(m.pass===raw||m.pass===ph));
-  if(!isAdminLogin&&!teacher){ $('loginErr').textContent='账号或密码错误，请联系系统管理员'; return; }
-  const sig=hashPass(data.config.adminUser+'|'+data.config.adminPass);
+  const subAdmin=!isAdminLogin?(data.admins||[]).find(a=>a.account===acc&&(a.pass===ph||a.pass===raw)):null;
+  const teacher=(!isAdminLogin&&!subAdmin)?data.members.find(m=>(m.account===acc||(m.phone&&m.phone===acc))&&(m.pass===raw||m.pass===ph)):null;
+  if(!isAdminLogin&&!subAdmin&&!teacher){ $('loginErr').textContent='账号或密码错误，请联系系统管理员'; return; }
   try{
-    sessionStorage.setItem(SESSION_KEY,sig);
-    if(isAdminLogin){ sessionStorage.setItem(ADMIN_KEY,sig); sessionStorage.removeItem(TEACHER_KEY); }
-    else { sessionStorage.removeItem(ADMIN_KEY); sessionStorage.setItem(TEACHER_KEY,acc); }
+    if(isAdminLogin){
+      const sig=hashPass(data.config.adminUser+'|'+data.config.adminPass);
+      sessionStorage.setItem(SESSION_KEY,sig); sessionStorage.setItem(ADMIN_KEY,sig);
+      sessionStorage.removeItem(TEACHER_KEY); sessionStorage.removeItem(ADMIN_ID_KEY);
+    }else if(subAdmin){
+      const sig=hashPass(subAdmin.account+'|'+subAdmin.pass);
+      sessionStorage.setItem(SESSION_KEY,sig); sessionStorage.setItem(ADMIN_KEY,sig);
+      sessionStorage.setItem(ADMIN_ID_KEY,subAdmin.id); sessionStorage.removeItem(TEACHER_KEY);
+    }else{
+      const sig=hashPass(data.config.adminUser+'|'+data.config.adminPass);
+      sessionStorage.setItem(SESSION_KEY,sig); sessionStorage.removeItem(ADMIN_KEY);
+      sessionStorage.removeItem(ADMIN_ID_KEY); sessionStorage.setItem(TEACHER_KEY,acc);
+    }
   }catch(err){}
   $('loginErr').textContent=''; $('loginPass').value='';
   applyCfg(); updateNavByRole();
   const dest=pendingNav; pendingNav=null;
   if(dest==='members'){ renderMembers(); show('members'); }
+  else if(currentAdmin()){
+    // 分权管理员：进入有权限的第一个模块
+    const first=ADMIN_MODULES.find(m=>hasPerm(m.id));
+    const nav=first?first.nav[0]:'dashboard';
+    if(nav==='dashboard'){ renderDashboard(); show('dashboard'); }
+    else if(nav==='home'||nav==='english'||SUBJECTS&&Object.values(SUBJECTS).some(s=>s.nav===nav)){
+      const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
+      if(s){ switchSubject(s.id); refreshSetup(); show('setup'); } else { renderDashboard(); show('dashboard'); }
+    }
+    else if(nav==='bank'){ renderBank(); openAdmin('bank'); show('admin'); }
+    else if(nav==='members'||nav==='sysMember'){ renderMembers(); show('members'); }
+    else if(nav==='dues'||nav==='duesData'){ renderDuesData(); show('duesData'); }
+    else if(nav==='history'){ renderHistory(); openAdmin('history'); show('admin'); }
+    else if(nav==='wrongs'){ renderWrongs(); show('wrongs'); }
+    else { renderDashboard(); show('dashboard'); }
+  }
   else if(isAdmin()){ renderDashboard(); show('dashboard'); }
   else {
     const t=currentTeacher(), ts=teacherSubject(t);
@@ -2687,7 +2862,7 @@ $('logoutBtn').addEventListener('click',e=>{
   if(!confirmCfgLeave())return;
   if(cfgEditing) setCfgEditMode(false);
   if(!confirm('确认退出登录？'))return;
-  try{ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(ADMIN_KEY); sessionStorage.removeItem(TEACHER_KEY); }catch(e){}
+  try{ sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(ADMIN_KEY); sessionStorage.removeItem(ADMIN_ID_KEY); sessionStorage.removeItem(TEACHER_KEY); }catch(e){}
   pendingNav=null;
   if(data.config.loginOn){ askAdmin(null); updateAccount(); }
   else { show('setup'); refreshSetup(); toast('已退出'); }
@@ -2892,6 +3067,8 @@ function setAdminTitle(txt){
 $('sideNav').addEventListener('click',e=>{
   const b=e.target.closest('.menu-item'); if(!b)return;
   const k=b.dataset.nav;
+  if(k==='sysAccount'&&!isSuperAdmin()){ toast('仅超级管理员可访问系统账号');return; }
+  if(currentAdmin()&&!hasNavPerm(k)){ toast('您的账号无此模块权限');return; }
   if(!confirmCfgLeave())return;
   if(cfgEditing) setCfgEditMode(false);
   if(!views.battle.classList.contains('hidden')&&k!=='battle'){
