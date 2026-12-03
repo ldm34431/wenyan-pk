@@ -426,6 +426,7 @@
   .admin-type-sub { background:rgba(76,141,255,.14);color:var(--blue-lt); }
   .admin-perms { display:flex;flex-wrap:wrap;gap:4px; }
   .admin-perm-tag { padding:2px 7px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-size:10px;white-space:nowrap; }
+  .admin-perm-tag.subj { background:rgba(76,141,255,.14);color:var(--blue-lt);font-weight:700; }
   .perm-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px; }
   .perm-item { display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12px;cursor:pointer; }
   .perm-item input { accent-color:var(--brand); }
@@ -1269,13 +1270,16 @@
 <div id="subAdminMask" class="modal-mask hidden">
   <form id="subAdminForm" class="modal-box">
     <h2 id="subAdminTitle">新增分权管理员</h2>
-    <p class="modal-desc">设置账号信息并勾选可访问的模块权限。分权管理员无法管理系统账号。</p>
+    <p class="modal-desc">绑定学科后仅能管理该学科；不绑定则按勾选的模块授权。均无法管理系统账号。</p>
     <div class="grid2">
-      <div class="field"><label>姓名</label><input id="safName" placeholder="如：教务老师" required></div>
+      <div class="field"><label>姓名</label><input id="safName" placeholder="如：英语老师" required></div>
       <div class="field"><label>登录账号</label><input id="safAccount" placeholder="登录账号" required minlength="2"></div>
     </div>
-    <div class="field" style="margin-top:12px"><label>登录密码</label><input id="safPass" type="password" placeholder="至少 4 位" required minlength="4"></div>
-    <div class="field" style="margin-top:12px"><label>功能权限（勾选可访问模块）</label><div class="perm-grid" id="permGrid"></div></div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="field"><label>登录密码</label><input id="safPass" type="password" placeholder="至少 4 位" required minlength="4"></div>
+      <div class="field"><label>绑定学科（可选）</label><select id="safSubject"><option value="">不绑定（按模块授权）</option></select></div>
+    </div>
+    <div class="field" style="margin-top:12px" id="permField"><label>功能权限（勾选可访问模块）</label><div class="perm-grid" id="permGrid"></div></div>
     <div class="modal-foot" style="margin-top:18px">
       <button class="btn" type="button" id="safSubCancel">取消</button>
       <button class="btn primary" type="submit" id="safSubSubmit">确认新增</button>
@@ -1630,15 +1634,25 @@ function currentAdmin(){
   }catch(e){ return null; }
 }
 function isAdmin(){ return isSuperAdmin()||!!currentAdmin(); }
-// 是否有某模块权限：超管全有，分权管理员按勾选
+// 当前分权管理员绑定的学科 id（空=全学科管理员）；超管返回 null
+function adminSubject(){
+  const a=currentAdmin();
+  return a?(a.subject||''):null;
+}
+// 是否有某模块权限：超管全有；学科管理员仅 pk/bank；普通分权管理员按勾选
 function hasPerm(mod){
   if(isSuperAdmin())return true;
-  const a=currentAdmin();
-  return !!a&&Array.isArray(a.perms)&&a.perms.includes(mod);
+  const a=currentAdmin(); if(!a)return false;
+  const subj=a.subject||'';
+  if(subj)return mod==='pk'||mod==='bank'; // 学科管理员仅学科PK与题库
+  return Array.isArray(a.perms)&&a.perms.includes(mod);
 }
 function hasNavPerm(nav){
   if(isSuperAdmin())return true;
   if(currentAdmin()){
+    const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
+    if(s)return hasPerm('pk');
+    if(nav==='sysBank'||nav==='teacherBank'||nav==='bank')return hasPerm('bank');
     const mod=ADMIN_MODULES.find(m=>m.nav.includes(nav));
     return mod?hasPerm(mod.id):true;
   }
@@ -1667,17 +1681,24 @@ function updateNavByRole(){
   // 数据导出/导入仅超级管理员可见
   const sideData=$('sideData'); if(sideData) sideData.classList.toggle('hidden',!superAdmin);
   // 所有菜单按权限过滤（教师按学科隔离，分权管理员按勾选模块）
+  const as=adminSubject(); // 学科管理员的学科
   document.querySelectorAll('#sideNav .menu-item[data-nav]').forEach(el=>{
     const nav=el.dataset.nav;
     let show=true;
     if(nav==='sysAccount') show=superAdmin; // 系统账号仅超管
     else show=hasNavPerm(nav);
+    // 学科管理员：仅本科PK菜单 + 题库菜单
+    if(as){
+      const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
+      if(s) show=show&&s.id===as;
+      const isBank=nav==='bank'||nav==='sysBank'||nav==='teacherBank';
+      if(!s&&!isBank) show=false;
+    }
     // 教师学科隔离
     const t=currentTeacher(), ts=teacherSubject(t);
     if(ts){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
       if(s) show=show&&s.id===ts;
-      if(!ADMIN_MODULES.some(m=>m.nav.includes(nav)))show=show; // 教师可见的公共菜单
     }
     el.classList.toggle('hidden',!show);
   });
@@ -1966,10 +1987,16 @@ function subjectOf(q){
 }
 function subjectLabel(subj){ return (SUBJECTS[subj]||SUBJECTS.chinese).name; }
 function subjectClass(subj){ return subj==='chinese'?'cn':(subj==='english'?'en':'ot'); }
+// 当前用户被限定的学科：学科管理员/教师返回学科id，超管与全学科管理员返回 null
+function scopeSubject(){
+  const as=adminSubject(); if(as)return as;
+  const t=currentTeacher(); return t?teacherSubject(t):null;
+}
 function scopedBank(){
-  const t=currentTeacher();
+  const t=currentTeacher(), ss=scopeSubject();
   return data.bank.filter(q=>
     subjectOf(q)===state.subject &&
+    (!ss||subjectOf(q)===ss) &&
     (state.bankScope==='sys'?isSystemQ(q):!isSystemQ(q)&&(!t||q.owner===t.account)));
 }
 function bankTotal(){ return scopedBank().length; }
@@ -2569,10 +2596,11 @@ function renderSysAccount(){
   </tr>`;
   const subRows=admins.map((a,i)=>{
     const perms=Array.isArray(a.perms)?a.perms:[];
-    const tags=perms.length?perms.map(p=>{const m=ADMIN_MODULES.find(m=>m.id===p);return m?`<span class="admin-perm-tag">${m.name}</span>`:'';}).join(''):'<span class="cell-none">无权限</span>';
+    const permsHtml=perms.length?perms.map(p=>{const m=ADMIN_MODULES.find(m=>m.id===p);return m?`<span class="admin-perm-tag">${m.name}</span>`:'';}).join(''):'<span class="cell-none">无权限</span>';
+    const tags=a.subject?`<span class="admin-perm-tag subj">${(SUBJECTS[a.subject]||{name:a.subject}).name}学科</span><span class="cell-none">（本科PK+题库）</span>`:permsHtml;
     return `<tr>
       <td><span class="idx-num">${i+2}</span></td>
-      <td><span class="admin-type-sub">分权管理员</span></td>
+      <td><span class="admin-type-sub">${a.subject?'学科管理员':'分权管理员'}</span></td>
       <td class="cell-name">${esc(a.name||'—')}</td>
       <td>${esc(a.account||'—')}</td>
       <td class="cell-pass">${esc(a.passPlain||'—')}</td>
@@ -2603,30 +2631,37 @@ function openSubAdminForm(id){
   $('safAccount').value=a?a.account||'':'';
   $('safPass').value='';
   $('safPass').required=!a;
+  $('safSubject').value=a?(a.subject||''):'';
   const perms=a&&Array.isArray(a.perms)?a.perms:(a?[]:ADMIN_MODULES.map(m=>m.id));
   $('permGrid').innerHTML=ADMIN_MODULES.map(m=>`<label class="perm-item"><input type="checkbox" value="${m.id}" ${perms.includes(m.id)?'checked':''}> ${m.name}</label>`).join('');
+  // 绑定学科时隐藏模块权限区（仅学科PK+题库）
+  $('permField').classList.toggle('hidden',!!$('safSubject').value);
   $('subAdminMask').classList.remove('hidden');
 }
+$('safSubject').addEventListener('change',()=>{
+  $('permField').classList.toggle('hidden',!!$('safSubject').value);
+});
 $('addSubAdmin').addEventListener('click',()=>openSubAdminForm(null));
 $('safSubCancel').addEventListener('click',()=>{ $('subAdminMask').classList.add('hidden'); editingSubAdmin=null; });
 $('subAdminForm').addEventListener('submit',e=>{
   e.preventDefault();
   const name=$('safName').value.trim(), account=$('safAccount').value.trim(), pass=$('safPass').value;
+  const subject=$('safSubject').value;
   const perms=[...$('permGrid').querySelectorAll('input:checked')].map(c=>c.value);
   if(!name){ alert('请填写姓名');return; }
   if(account.length<2){ alert('账号名至少 2 位');return; }
   if(!editingSubAdmin&&pass.length<4){ alert('密码至少 4 位');return; }
   if(account===data.config.adminUser||(data.members||[]).some(m=>m.account===account)){ alert('该账号名已被占用');return; }
   if((data.admins||[]).some(a=>a.account===account&&a.id!==editingSubAdmin)){ alert('该管理员账号已存在');return; }
-  if(!perms.length){ alert('请至少勾选一个功能权限');return; }
+  if(!subject&&!perms.length){ alert('请绑定学科或至少勾选一个功能权限');return; }
   if(!Array.isArray(data.admins))data.admins=[];
   const wasEditing=!!editingSubAdmin;
   if(wasEditing){
     const a=data.admins.find(x=>x.id===editingSubAdmin); if(!a)return;
-    a.name=name; a.account=account; a.perms=perms;
+    a.name=name; a.account=account; a.subject=subject; a.perms=perms;
     if(pass){ a.pass=hashPass(pass); a.passPlain=pass; }
   }else{
-    data.admins.push({id:'sa'+Date.now(),name,account,pass:hashPass(pass),passPlain:pass,perms,created:Date.now()});
+    data.admins.push({id:'sa'+Date.now(),name,account,pass:hashPass(pass),passPlain:pass,subject,perms,created:Date.now()});
   }
   saveData(); $('subAdminMask').classList.add('hidden'); editingSubAdmin=null;
   renderSysAccount(); toast(wasEditing?'管理员已更新':'管理员已新增');
@@ -3013,10 +3048,11 @@ $('saveAdConfig').addEventListener('click',()=>{
   saveData(); renderDuesAd(); toast('广告内容已保存');
 });
 function renderDashboard(){
-  const t=currentTeacher();
-  // 教师仅统计自己名下的题库，不包含系统题库与其他教师数据
-  const bank=t?data.bank.filter(q=>q.owner===t.account):data.bank;
-  // 系统题库 + 教师题库真实数据，按题干去重（相同题干只计 1 遍）
+  const t=currentTeacher(), ss=scopeSubject();
+  // 教师仅统计自己名下题库；学科管理员仅统计本科目题库
+  let bank=t?data.bank.filter(q=>q.owner===t.account):data.bank.slice();
+  if(ss)bank=bank.filter(q=>subjectOf(q)===ss);
+  // 按题干去重（相同题干只计 1 遍）
   const uniqBank=[], seenQ=new Set();
   bank.forEach(q=>{
     const key=(q.q||'').replace(/\s+/g,'').trim();
@@ -3025,11 +3061,11 @@ function renderDashboard(){
   });
   const hist=historyScope();
   $('dashHello').textContent=t?`您好，${t.name||'教师'}`:'您好，管理员';
-  $('dashScope').textContent=t?'仅统计您本人的题库与战绩数据':'当前展示全系统的题库与战绩';
-  $('dashBadge').textContent=t?'教师账号':'超级管理员';
-  $('dMemberTag').textContent=t?'我的':'账号';
-  $('dMemberCount').textContent=t?bank.length:data.members.length;
-  $('dMemberLabel').textContent=t?'我的题目数':'注册账号数';
+  $('dashScope').textContent=ss?`仅统计${subjectLabel(ss)}学科的题库与战绩数据`:(t?'仅统计您本人的题库与战绩数据':'当前展示全系统的题库与战绩');
+  $('dashBadge').textContent=t?'教师账号':(adminSubject()?'学科管理员':'超级管理员');
+  $('dMemberTag').textContent=(t||ss)?'我的':'账号';
+  $('dMemberCount').textContent=(t||ss)?bank.length:data.members.length;
+  $('dMemberLabel').textContent=(t||ss)?'我的题目数':'注册账号数';
   $('dTotal').textContent=uniqBank.length;
   $('dPlays').textContent=hist.length;
   $('dScore').textContent=hist.reduce((s,h)=>s+(h.blue||0)+(h.red||0),0);
@@ -3041,8 +3077,10 @@ function renderDashboard(){
       return `<div class="bar-row"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${n/max*100}%"></div></div><span class="num">${n}</span></div>`;
     }).join('');
   };
-  bars($('dTypeBars'),TYPES,k=>uniqBank.filter(q=>q.t===k).length);
-  bars($('dBookBars'),BOOKS,k=>uniqBank.filter(q=>q.b===k).length);
+  const typeKeys=[...new Set(uniqBank.map(q=>q.t))];
+  const bookKeys=[...new Set(uniqBank.map(q=>q.b))];
+  bars($('dTypeBars'),typeKeys.length?typeKeys:TYPES,k=>uniqBank.filter(q=>q.t===k).length);
+  bars($('dBookBars'),bookKeys.length?bookKeys:BOOKS,k=>uniqBank.filter(q=>q.b===k).length);
   const cfg=activeCfg(), bn=cfg.blue, rn=cfg.red;
   const blue=hist.filter(h=>h.winner===bn).length, red=hist.filter(h=>h.winner===rn).length;
   const draw=hist.filter(h=>h.winner==='平局').length;
@@ -3071,6 +3109,11 @@ $('sideNav').addEventListener('click',e=>{
   const k=b.dataset.nav;
   if(k==='sysAccount'&&!isSuperAdmin()){ toast('仅超级管理员可访问系统账号');return; }
   if(currentAdmin()&&!hasNavPerm(k)){ toast('您的账号无此模块权限');return; }
+  const as=adminSubject();
+  if(as){
+    const targetSub=Object.values(SUBJECTS).find(s=>s.nav===k);
+    if(targetSub&&targetSub.id!==as){ toast('您的账号仅可管理'+subjectLabel(as)+'学科');return; }
+  }
   if(!confirmCfgLeave())return;
   if(cfgEditing) setCfgEditMode(false);
   if(!views.battle.classList.contains('hidden')&&k!=='battle'){
@@ -3142,6 +3185,7 @@ Object.values(SUBJECTS).forEach(s=>{
   const o2=document.createElement('option'); o2.value=s.name; o2.textContent=s.name; $('memberSubjectFilter').appendChild(o2);
   const o3=document.createElement('option'); o3.value=s.id; o3.textContent=s.name; $('wrongSubjectFilter').appendChild(o3);
   const o4=document.createElement('option'); o4.value=s.id; o4.textContent=s.name; $('filterSubject').appendChild(o4);
+  const o5=document.createElement('option'); o5.value=s.id; o5.textContent=s.name; $('safSubject').appendChild(o5);
   PAGE_TITLES[s.nav]=s.name+'PK';
 });
 ALL_TYPES.forEach(t=>{
@@ -3155,10 +3199,14 @@ let bankScope='sys', bankOwner=null;
 function isSystemQ(q){ return !q.owner; }
 function renderBank(){
   const kw=$('qSearch').value.trim().toLowerCase();
+  const t=currentTeacher(), ss=scopeSubject();
+  // 学科管理员/教师：锁定学科筛选为自己的学科
+  if(ss){ $('filterSubject').value=ss; $('filterSubject').disabled=true; }
+  else{ $('filterSubject').disabled=false; }
   const ft=$('filterType').value, fb=$('filterBook').value, fsub=$('filterSubject').value;
-  const t=currentTeacher();
   const list=data.bank.filter(q=>
     (bankScope==='sys'?isSystemQ(q):!isSystemQ(q)&&(bankOwner?q.owner===bankOwner:(!t||q.owner===t.account)))&&
+    (!ss||subjectOf(q)===ss)&&
     (!fsub||subjectOf(q)===fsub)&&
     (!ft||q.t===ft)&&(!fb||q.b===fb)&&
     (!kw||[q.q,q.src,q.n,...(q.o||[])].join(' ').toLowerCase().includes(kw))
@@ -3474,12 +3522,13 @@ function wrongDateStr(w){
 }
 // 当前筛选条件（权限 + 学科 + 时间段）下的错题，供渲染与导出共用
 function wrongFiltered(){
-  const t=currentTeacher();
+  const t=currentTeacher(), ss=scopeSubject();
   const sf=$('wrongSubjectFilter')?$('wrongSubjectFilter').value:'';
   const from=$('wrongDateFrom')?$('wrongDateFrom').value:'';
   const to=$('wrongDateTo')?$('wrongDateTo').value:'';
   return (data.wrongs||[]).filter(w=>{
     if(t&&w.account!==t.account)return false;
+    if(ss&&subjectOf(w)!==ss)return false;
     if(sf&&subjectOf(w)!==sf)return false;
     const d=wrongDateStr(w);
     if(from&&(!d||d<from))return false;
@@ -3488,9 +3537,11 @@ function wrongFiltered(){
   });
 }
 function renderWrongs(){
-  const t=currentTeacher();
+  const t=currentTeacher(), ss=scopeSubject();
+  if(ss){ $('wrongSubjectFilter').value=ss; $('wrongSubjectFilter').disabled=true; }
+  else $('wrongSubjectFilter').disabled=false;
   const list=wrongFiltered();
-  $('wrongScope').textContent=t?'对战中您答错的题目将自动记录于此':'全系统对战中答错的题目自动归集';
+  $('wrongScope').textContent=ss?`${subjectLabel(ss)}学科对战错题`:(t?'对战中您答错的题目将自动记录于此':'全系统对战中答错的题目自动归集');
   $('wTotal').textContent=list.length;
   $('wSubjects').textContent=new Set(list.map(subjectOf)).size;
   const recent=list.length?(list[0].time||''):'';
@@ -3536,7 +3587,7 @@ $('exportWrongs').addEventListener('click',()=>{
   const range=(from||to)?`_${from||'起始'}_${to||'至今'}`:'';
   const escCell=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const rows=list.map((w,i)=>`<tr>
-    <td>${i+1}</td><td>${escCell(w.time)}</td><td>${escCell(subjectOf(w)==='english'?'英语':'语文')}</td>
+    <td>${i+1}</td><td>${escCell(w.time)}</td><td>${escCell(subjectLabel(subjectOf(w)))}</td>
     <td>${escCell(w.type)}</td><td>${escCell(w.q)}</td><td>${escCell(w.answer)}</td>
     <td>${escCell(w.note)}</td><td>${escCell(w.src)}</td><td>${escCell(w.team)}</td><td>${escCell(w.account||'管理员')}</td>
   </tr>`).join('');
@@ -3551,8 +3602,10 @@ $('exportWrongs').addEventListener('click',()=>{
   toast(`已导出 ${list.length} 条错题记录`);
 });
 function historyScope(){
-  const t=currentTeacher();
-  return t?data.history.filter(h=>h.owner===t.account):data.history;
+  const t=currentTeacher(), ss=scopeSubject();
+  let list=t?data.history.filter(h=>h.owner===t.account):data.history.slice();
+  if(ss)list=list.filter(h=>subjectOf(h)===ss);
+  return list;
 }
 function renderHistory(){
   const t=currentTeacher(), list=historyScope();
