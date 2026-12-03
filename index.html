@@ -341,6 +341,7 @@
   .member-table .subject-tag { display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap; }
   .member-table .subject-tag.cn { background:rgba(94,224,176,.14);color:var(--brand); }
   .member-table .subject-tag.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
+  .wrong-answer { color:var(--green);font-weight:600;font-size:12px; }
   .member-table .admin-row { background:rgba(123,160,91,.06); }
   .member-table .admin-name-wrap { display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;white-space:nowrap; }
   .member-table .admin-badge { display:inline-block;padding:2px 8px;border-radius:10px;background:rgba(201,162,77,.16);color:var(--gold);font-size:10px;font-weight:600;letter-spacing:.5px; }
@@ -692,6 +693,7 @@
       <button class="menu-item active" data-nav="home"><span class="ico">▤</span>语文PK<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="english"><span class="ico">▤</span>英语PK<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="history"><span class="ico">▤</span>战绩记录<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="wrongs"><span class="ico">▤</span>错题记录<span class="arrow">›</span></button>
     </div>
     <div class="menu-group">
       <button class="menu-item parent" data-nav="bank" id="bankParent"><span class="ico">▤</span>题库管理<span class="arrow">›</span></button>
@@ -891,6 +893,36 @@
           <div><b>资费档位说明</b><p>会员费档位同时用于「会费统计 → 充值缴纳」的下拉选项，选择后自动填入天数与金额。</p></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 错题记录页 -->
+  <section id="wrongs" class="hidden">
+    <div class="dues-hero">
+      <div class="dues-hero-grid"></div>
+      <div class="dues-hero-content">
+        <div class="dues-status"><span class="dues-pulse"></span>错题自动归集</div>
+        <h2>错题记录</h2>
+        <p id="wrongScope">对战中答错的题目将自动记录于此</p>
+      </div>
+    </div>
+    <div class="stat-grid tech-stats dash-stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">✕</span><span class="tech-stat-tag">累计</span></div><b id="wTotal">0</b><span>错题总数</span></div>
+      <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">▤</span><span class="tech-stat-tag">学科</span></div><b id="wSubjects">0</b><span>涉及学科</span></div>
+      <div class="stat tech-stat stat-red"><div class="tech-stat-top"><span class="tech-stat-ico">◈</span><span class="tech-stat-tag">最近</span></div><b id="wRecent">—</b><span>最近错题时间</span></div>
+    </div>
+    <div class="dash-card tech-card">
+      <div class="tech-card-head">
+        <h3><span class="tech-h3-bar"></span>错题明细</h3>
+        <div class="row-actions">
+          <select id="wrongSubjectFilter" style="padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:12px"><option value="">全部学科</option><option value="chinese">语文</option><option value="english">英语</option></select>
+          <button class="btn sm danger" id="clearWrongs">清空记录</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:460px">
+        <table><thead><tr><th style="width:150px">时间</th><th style="width:70px">学科</th><th style="width:100px">题型</th><th>题目</th><th style="width:180px">正确答案</th><th style="width:100px">答题方</th><th style="width:70px">操作</th></tr></thead><tbody id="wrongList"></tbody></table>
+      </div>
+      <div class="list-foot" id="wrongCount"></div>
     </div>
   </section>
 
@@ -1605,7 +1637,7 @@ function applyTheme(key){
 
 const NEW_TYPES=['虚词注释','文言翻译','字音字形','成语注释','语病修改'];
 const DEFAULT_AD={title:'开通会员，解锁全部功能',desc:'会员账号享完整题库、战绩统计与专属功能，欢迎加入。',contact:'微信 / 手机：132-1611-2309',enabled:true,prices:['0元/3天','5元/30天','30元/180天','50元/365天','100元/终身VIP']};
-function blankData(){ return {ver:9,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[],adConfig:{...DEFAULT_AD}}; }
+function blankData(){ return {ver:10,bank:DEFAULT_BANK.map((q,i)=>({...q,id:'q'+i})),config:{...DEFAULT_CFG},history:[],members:[],teacherCfg:{},payRecords:[],adConfig:{...DEFAULT_AD},wrongs:[]}; }
 function normalize(d){
   d.config={...DEFAULT_CFG,...(d.config||{})};
   if(!d.config.adminUser) d.config.adminUser='admin';
@@ -1646,6 +1678,10 @@ function normalize(d){
   if(d.ver<9){
     d.adConfig={...DEFAULT_AD,...(d.adConfig||{})};
     d.ver=9;
+  }
+  if(d.ver<10){
+    if(!Array.isArray(d.wrongs)) d.wrongs=[];
+    d.ver=10;
   }
   return d;
 }
@@ -1694,7 +1730,7 @@ $('importDataFile').addEventListener('change',e=>{
   reader.readAsText(file);
   e.target.value='';
 });
-const views={members:$('members'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),duesAd:$('duesAd'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
+const views={members:$('members'),dashboard:$('dashboard'),duesData:$('duesData'),duesStats:$('duesStats'),duesAd:$('duesAd'),wrongs:$('wrongs'),setup:$('setup'),battle:$('battle'),result:$('result'),admin:$('admin')};
 function isLoggedIn(){
   if(!data.config.loginOn) return true;
   try{ return sessionStorage.getItem(SESSION_KEY)===hashPass(data.config.adminUser+'|'+data.config.adminPass); }catch(e){ return false; }
@@ -1781,6 +1817,7 @@ function show(name){
   else if(name==='duesData') setActiveNav('duesData');
   else if(name==='duesStats') setActiveNav('duesStats');
   else if(name==='duesAd') setActiveNav('duesAd');
+  else if(name==='wrongs') setActiveNav('wrongs');
   else if(name==='members') setActiveNav(memberMode==='self'?'selfMember':'sysMember');
   rememberView(name);
   window.scrollTo({top:0,behavior:'smooth'});
@@ -2278,6 +2315,26 @@ function reveal(team){
       beep('timeout');
     }
   }
+  // 记录错题：本题作答但答错的队伍
+  ['blue','red'].forEach(t=>{
+    const pick=state.picks[t];
+    if(pick&&!pick.right){
+      if(!Array.isArray(data.wrongs)) data.wrongs=[];
+      const owner=currentTeacher(), now=Date.now();
+      data.wrongs.unshift({
+        id:'w'+now+Math.random().toString(36).slice(2,6),
+        time:new Date(now).toLocaleString('zh-CN'),
+        account:owner?owner.account:'',
+        team:teamName(t),
+        qid:q.id||'',
+        q:String(q.q||'').replace(/<[^>]+>/g,''),
+        answer:q.o&&q.a!=null?(q.o[q.a]||''):'',
+        note:q.n||'', src:q.src||'', type:q.t||'', subject:subjectOf(q)
+      });
+      if(data.wrongs.length>500) data.wrongs.length=500;
+    }
+  });
+  saveData();
   $('secNum').textContent=Math.max(state.remaining,0);
   updateScore();
   state.timer=setTimeout(next,2600);
@@ -2759,7 +2816,7 @@ function renderDashboard(){
 }
 
 /* ---------- 管理后台 ---------- */
-const PAGE_TITLES={members:'注册账号',sysMember:'系统注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',duesAd:'会员开通',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录'};
+const PAGE_TITLES={members:'注册账号',sysMember:'系统注册',selfMember:'自主注册',dashboard:'数据看板',dues:'会费管理',duesData:'会费数据',duesStats:'会费统计',duesAd:'会员开通',home:'语文PK',english:'英语PK',battle:'课堂对战',result:'对战复盘',bank:'题库管理',sysBank:'系统题库',teacherBank:'教师题库',history:'战绩记录',wrongs:'错题记录'};
 function setBankExpanded(open){
   $('bankSub').classList.toggle('hidden',!open);
   $('bankParent').classList.toggle('open',open);
@@ -2787,6 +2844,9 @@ $('sideNav').addEventListener('click',e=>{
   }
   else if(k==='dashboard'){
     renderDashboard(); show('dashboard');
+  }
+  else if(k==='wrongs'){
+    renderWrongs(); show('wrongs');
   }
   else if(k==='dues'){
     setDuesExpanded($('duesSub').classList.contains('hidden'));
@@ -3148,6 +3208,46 @@ $('saveCfg').addEventListener('click',()=>{
 });
 window.addEventListener('beforeunload',e=>{ if(cfgEditing){ e.preventDefault(); e.returnValue=''; } });
 
+/* 错题记录 */
+function renderWrongs(){
+  const t=currentTeacher();
+  const sf=$('wrongSubjectFilter')?$('wrongSubjectFilter').value:'';
+  const all=(data.wrongs||[]).filter(w=>t?w.account===t.account:true);
+  const list=all.filter(w=>!sf||subjectOf(w)===sf);
+  $('wrongScope').textContent=t?'对战中您答错的题目将自动记录于此':'全系统对战中答错的题目自动归集';
+  $('wTotal').textContent=all.length;
+  $('wSubjects').textContent=new Set(all.map(subjectOf)).size;
+  const recent=all.length?(all[0].time||''):'';
+  $('wRecent').textContent=recent?recent.slice(5,10):'—';
+  $('wRecent').style.fontSize='17px';
+  $('wrongList').innerHTML=list.length?list.map(w=>{
+    const subj=subjectOf(w);
+    return `<tr>
+      <td class="h-time">${esc(w.time||'—')}</td>
+      <td><span class="subject-tag ${subj==='english'?'en':'cn'}">${subj==='english'?'英语':'语文'}</span></td>
+      <td><span class="pill">${esc(w.type||'—')}</span></td>
+      <td class="qcell" title="${esc(w.q||'')}">${esc(w.q||'—')}</td>
+      <td><span class="wrong-answer">${esc(w.answer||'—')}</span></td>
+      <td>${esc(w.team||'—')}</td>
+      <td><button class="btn sm danger delWrong" data-id="${esc(w.id)}">删除</button></td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="7" class="empty">${sf?'该学科暂无错题记录':'暂无错题记录，对战中答错的题目将自动记录'}</td></tr>`;
+  $('wrongCount').textContent=`共 ${list.length} 条错题记录`;
+  $('wrongList').querySelectorAll('.delWrong').forEach(btn=>btn.addEventListener('click',()=>{
+    if(!confirm('确认删除这条错题记录？'))return;
+    data.wrongs=(data.wrongs||[]).filter(w=>w.id!==btn.dataset.id);
+    saveData(); renderWrongs(); toast('错题记录已删除');
+  }));
+}
+$('clearWrongs').addEventListener('click',()=>{
+  const t=currentTeacher();
+  const scope=t?(data.wrongs||[]).filter(w=>w.account===t.account):(data.wrongs||[]);
+  if(!scope.length){ toast('暂无错题记录');return; }
+  if(!confirm(t?'确认清空您的全部错题记录？':'确认清空全部错题记录？'))return;
+  data.wrongs=t?(data.wrongs||[]).filter(w=>w.account!==t.account):[];
+  saveData(); renderWrongs(); toast('错题记录已清空');
+});
+$('wrongSubjectFilter').addEventListener('change',renderWrongs);
 function historyScope(){
   const t=currentTeacher();
   return t?data.history.filter(h=>h.owner===t.account):data.history;
