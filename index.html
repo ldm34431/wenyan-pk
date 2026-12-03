@@ -2651,9 +2651,10 @@ function renderAdBanners(){
       <span class="ad-banner-title">${esc(cfg.title||'')}</span>
       <span class="ad-banner-desc">${esc(cfg.desc||'')}</span>
     </div><span class="ad-banner-contact">${esc(cfg.contact||'')}</span>`:'';
-  ['loginAdBanner','dashAdBanner','adPreview'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=html; });
+  ['dashAdBanner','adPreview'].forEach(id=>{ const el=$(id); if(el) el.innerHTML=html; });
   const loginBanner=$('loginAdBanner'), dashBanner=$('dashAdBanner');
-  if(loginBanner) loginBanner.classList.toggle('hidden',!cfg.enabled);
+  // 登录页不显示广告
+  if(loginBanner) loginBanner.classList.add('hidden');
   if(dashBanner) dashBanner.classList.toggle('hidden',!cfg.enabled);
 }
 function renderDuesAd(){
