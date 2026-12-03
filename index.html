@@ -307,6 +307,7 @@
   .pill.teacher { background:rgba(255,193,92,.16);color:var(--gold); }
   .pill.subj.cn { background:rgba(94,224,176,.14);color:var(--brand); }
   .pill.subj.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
+  .pill.subj.ot { background:rgba(154,122,44,.16);color:var(--gold); }
   .btn.sm.adopt,.btn.sm.copyMine { border-color:var(--brand);color:var(--brand); }
   .row-actions { display:flex;gap:6px;white-space:nowrap; }
   .empty { text-align:center;color:var(--muted);padding:28px;font-size:13px; }
@@ -341,6 +342,7 @@
   .member-table .subject-tag { display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap; }
   .member-table .subject-tag.cn { background:rgba(94,224,176,.14);color:var(--brand); }
   .member-table .subject-tag.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
+  .member-table .subject-tag.ot { background:rgba(154,122,44,.16);color:var(--gold); }
   .wrong-answer { color:var(--green);font-weight:600;font-size:12px; }
   .wrong-filters { flex-wrap:wrap;justify-content:flex-end; }
   .wrong-date-range { display:inline-flex;align-items:center;gap:5px; }
@@ -696,6 +698,10 @@
       <button class="menu-item" data-nav="dashboard" id="dashboardNav"><span class="ico">▦</span>数据看板<span class="arrow">›</span></button>
       <button class="menu-item active" data-nav="home"><span class="ico">▤</span>语文PK<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="english"><span class="ico">▤</span>英语PK<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="historyPk"><span class="ico">▤</span>历史PK<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="politicsPk"><span class="ico">▤</span>政治PK<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="geographyPk"><span class="ico">▤</span>地理PK<span class="arrow">›</span></button>
+      <button class="menu-item" data-nav="biologyPk"><span class="ico">▤</span>生物PK<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="history"><span class="ico">▤</span>战绩记录<span class="arrow">›</span></button>
       <button class="menu-item" data-nav="wrongs"><span class="ico">▤</span>错题记录<span class="arrow">›</span></button>
     </div>
@@ -760,7 +766,7 @@
       </div>
       <div class="filters" id="memberFilters">
         <input id="memberSearch" placeholder="搜索姓名 / 账号 / 学校 / 手机号">
-        <select id="memberSubjectFilter"><option value="">全部学科</option><option value="语文">语文</option><option value="英语">英语</option></select>
+        <select id="memberSubjectFilter"><option value="">全部学科</option></select>
       </div>
       <div class="table-wrap">
         <table class="member-table"><thead><tr><th class="col-idx">序号</th><th>姓名</th><th style="width:70px">学科</th><th>学校</th><th>手机号</th><th>账号</th><th>登录密码</th><th>会员开通天数</th><th>剩余天数</th><th>个人题库</th><th style="width:90px">PK次数</th><th class="col-act">操作</th></tr></thead><tbody id="mList"></tbody></table>
@@ -919,7 +925,7 @@
       <div class="tech-card-head">
         <h3><span class="tech-h3-bar"></span>错题明细</h3>
         <div class="row-actions wrong-filters">
-          <select id="wrongSubjectFilter" style="padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:12px"><option value="">全部学科</option><option value="chinese">语文</option><option value="english">英语</option></select>
+          <select id="wrongSubjectFilter" style="padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:12px"><option value="">全部学科</option></select>
           <span class="wrong-date-range">
             <input type="date" id="wrongDateFrom" title="开始日期">
             <span class="wrong-date-sep">至</span>
@@ -951,53 +957,8 @@
       <button class="setup-tab start" id="startBtn" title="请先保存设置方案">开始对战</button>
     </div>
     <div id="pane-type" class="hidden">
-      <div class="setup-tabs sub" id="topicTabs">
-        <button class="setup-tab on" data-topic="wenyan">文言专题</button>
-        <button class="setup-tab" data-topic="shici">诗词专题</button>
-        <button class="setup-tab" data-topic="yuyong">语用专题</button>
-      </div>
-      <div id="topic-wenyan">
-        <div class="set-sec">
-          <h3>文言专题 <button class="chip-clear" type="button" data-clear-topic="wenyan" title="清除本专题已选题型">清除</button></h3>
-          <div class="chips" id="typeRow">
-            <button class="chip" data-value="实词注释">实词注释</button>
-            <button class="chip" data-value="虚词注释">虚词注释</button>
-            <button class="chip" data-value="古今异义">古今异义</button>
-            <button class="chip" data-value="词类活用">词类活用</button>
-            <button class="chip" data-value="通假字">通假字</button>
-            <button class="chip" data-value="特殊句式">特殊句式</button>
-            <button class="chip" data-value="文言翻译">文言翻译</button>
-          </div>
-        </div>
-      </div>
-      <div id="topic-shici" class="hidden">
-        <div class="set-sec">
-          <h3>诗词专题 <button class="chip-clear" type="button" data-clear-topic="shici" title="清除本专题已选题型">清除</button></h3>
-          <div class="chips">
-            <button class="chip" data-value="诗句默写">诗句默写</button>
-          </div>
-        </div>
-      </div>
-      <div id="topic-yuyong" class="hidden">
-        <div class="set-sec">
-          <h3>语用专题 <button class="chip-clear" type="button" data-clear-topic="yuyong" title="清除本专题已选题型">清除</button></h3>
-          <div class="chips">
-            <button class="chip" data-value="字音字形">字音字形</button>
-            <button class="chip" data-value="成语注释">成语注释</button>
-            <button class="chip" data-value="语病修改">语病修改</button>
-            <button class="chip" data-value="文学常识">文学常识</button>
-          </div>
-        </div>
-      </div>
-      <div id="topic-english" class="hidden">
-        <div class="set-sec">
-          <h3>英语专题 <button class="chip-clear" type="button" data-clear-topic="english" title="清除本专题已选题型">清除</button></h3>
-          <div class="chips">
-            <button class="chip on" data-value="单词英译中">单词英译中</button>
-          </div>
-          <p class="field-hint" style="margin-top:8px">英语PK采用「显示英文单词、选择正确中文释义」的抢答玩法，答对得分、速度快者优先。</p>
-        </div>
-      </div>
+      <div class="setup-tabs sub" id="topicTabs"></div>
+      <div id="topicContainer"></div>
     </div>
     <div id="pane-bank">
       <div class="set-sec">
@@ -1198,7 +1159,7 @@
       </form>
       <div class="filters">
         <input id="qSearch" placeholder="搜索题干 / 出处 / 选项 / 解析">
-        <select id="filterSubject"><option value="">全部学科</option><option value="chinese">语文</option><option value="english">英语</option></select>
+        <select id="filterSubject"><option value="">全部学科</option></select>
         <select id="filterType"><option value="">全部题型</option></select>
         <select id="filterBook"><option value="">全部册次/年级</option></select>
       </div>
@@ -1238,7 +1199,7 @@
     <p class="modal-desc">账号由超级管理员统一添加，信息将保存在本机浏览器中。</p>
     <div class="grid4">
       <div class="field"><label>姓名</label><input id="mName" placeholder="必填" required></div>
-      <div class="field"><label>学科</label><select id="mSubject"><option value="语文">语文</option><option value="英语">英语</option></select></div>
+      <div class="field"><label>学科</label><select id="mSubject"></select></div>
       <div class="field"><label>学校</label><input id="mSchool" placeholder="选填"></div>
       <div class="field"><label>手机号</label><input id="mPhone" placeholder="选填"></div>
       <div class="field"><label>账号</label><input id="mAccount" placeholder="必填" required></div>
@@ -1553,7 +1514,26 @@ const DEFAULT_BANK = [
 const TYPES=['诗句默写','实词注释','古今异义','通假字','词类活用','特殊句式','虚词注释','文言翻译','字音字形','成语注释','语病修改','文学常识'];
 const BOOKS=['必修上','必修下','选必上','选必中','选必下'];
 const EN_TYPES=['单词英译中'];
-const EN_GRADES=['三年级','四年级','五年级','六年级','初一','初二','初三','高一','高二','高三'];
+const GRADES=['三年级','四年级','五年级','六年级','初一','初二','初三','高一','高二','高三'];
+const EN_GRADES=GRADES;
+// 学科配置：配置驱动，新增学科只需在此登记
+const SUBJECTS={
+  chinese:{id:'chinese',name:'语文',nav:'home',grades:null,topics:[
+    {key:'wenyan',name:'文言专题',types:['实词注释','虚词注释','古今异义','词类活用','通假字','特殊句式','文言翻译']},
+    {key:'shici',name:'诗词专题',types:['诗句默写']},
+    {key:'yuyong',name:'语用专题',types:['字音字形','成语注释','语病修改','文学常识']}
+  ],bookLabel:'册次',unitLabel:'课文',allBook:'全五册',allUnit:'全部课文'},
+  english:{id:'english',name:'英语',nav:'english',grades:GRADES,topics:[{key:'english',name:'英语专题',types:['单词英译中'],tip:'英语PK采用「显示英文单词、选择正确中文释义」的抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
+  history:{id:'history',name:'历史',nav:'historyPk',grades:GRADES,topics:[{key:'history',name:'历史专题',types:['历史选择'],tip:'历史PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
+  politics:{id:'politics',name:'政治',nav:'politicsPk',grades:GRADES,topics:[{key:'politics',name:'政治专题',types:['政治选择'],tip:'政治PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
+  geography:{id:'geography',name:'地理',nav:'geographyPk',grades:GRADES,topics:[{key:'geography',name:'地理专题',types:['地理选择'],tip:'地理PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'},
+  biology:{id:'biology',name:'生物',nav:'biologyPk',grades:GRADES,topics:[{key:'biology',name:'生物专题',types:['生物选择'],tip:'生物PK采用「四选一选择题」抢答玩法，答对得分、速度快者优先。'}],bookLabel:'年级',unitLabel:'单元',allBook:'全年级',allUnit:'全部单元'}
+};
+const ALL_TYPES=[...new Set(Object.values(SUBJECTS).flatMap(s=>s.topics.flatMap(t=>t.types)))];
+function allSubjectTypes(){ return subCfg().topics.flatMap(t=>t.types); }
+const GRADE_SUBJECTS=['english','history','politics','geography','biology'];
+function subCfg(){ return SUBJECTS[state.subject]||SUBJECTS.chinese; }
+function isGradeSubject(){ return !!subCfg().grades; }
 const LESSONS={
   '必修上':['《劝学》','《师说》','《赤壁赋》','《登高》'],
   '必修下':['《鸿门宴》','《烛之武退秦师》','《荆轲刺秦王》'],
@@ -1581,7 +1561,8 @@ function currentTeacher(){
 // 老师学科 → state.subject 值；无学科信息默认语文
 function teacherSubject(t){
   if(!t)return null;
-  return t.subject==='英语'?'english':'chinese';
+  const s=Object.values(SUBJECTS).find(s=>s.name===(t.subject||'语文'));
+  return s?s.id:'chinese';
 }
 function updateSelfBadge(){
   const badge=$('selfMemberBadge'); if(!badge)return;
@@ -1600,10 +1581,10 @@ function updateNavByRole(){
   const duesSub=$('duesSub'); if(duesSub&&!showAdmin) duesSub.classList.add('hidden');
   // 学科隔离：老师只显示自己学科的PK菜单
   const t=currentTeacher(), ts=teacherSubject(t);
-  const cnNav=document.querySelector('#sideNav [data-nav="home"]');
-  const enNav=document.querySelector('#sideNav [data-nav="english"]');
-  if(cnNav) cnNav.classList.toggle('hidden',!!ts&&ts!=='chinese');
-  if(enNav) enNav.classList.toggle('hidden',!!ts&&ts!=='english');
+  Object.values(SUBJECTS).forEach(s=>{
+    const nav=document.querySelector(`#sideNav [data-nav="${s.nav}"]`);
+    if(nav) nav.classList.toggle('hidden',!!ts&&ts!==s.id);
+  });
 }
 function setDuesExpanded(open){
   $('duesSub').classList.toggle('hidden',!open);
@@ -1820,7 +1801,7 @@ function show(name){
   if(name==='result') setActiveNav('battle','对战复盘');
   else if(name==='setup'){
     $('subjectSwitch').classList.add('hidden');
-    setActiveNav(state.subject==='english'?'english':'home');
+    setActiveNav(subCfg().nav);
   }
   else if(name==='battle') setActiveNav('battle');
   else if(name==='dashboard') setActiveNav('dashboard');
@@ -1859,7 +1840,13 @@ function applyCfg(){
   $('bName').textContent=$('bzName').textContent=$('rbName').textContent=cfg.blue;
   $('rName').textContent=$('rzName').textContent=$('rrName').textContent=cfg.red;
 }
-function subjectOf(q){ return q.subject==='english'?'english':'chinese'; }
+function subjectOf(q){
+  if(q&&SUBJECTS[q.subject])return q.subject;
+  if(q&&q.t){ const s=Object.values(SUBJECTS).find(s=>s.topics.some(t=>t.types.includes(q.t))); if(s)return s.id; }
+  return 'chinese';
+}
+function subjectLabel(subj){ return (SUBJECTS[subj]||SUBJECTS.chinese).name; }
+function subjectClass(subj){ return subj==='chinese'?'cn':(subj==='english'?'en':'ot'); }
 function scopedBank(){
   const t=currentTeacher();
   return data.bank.filter(q=>
@@ -1899,7 +1886,7 @@ function invalidate(keys){
 }
 function planValues(){
   const t=currentTeacher(), cfg=activeCfg();
-  const types=[...state.types], bookList=state.subject==='english'?EN_GRADES:BOOKS;
+  const types=[...state.types], bookList=subCfg().grades||BOOKS;
   const books=bookList.filter(b=>state.books.has(b)), lessons=[...state.lessons];
   return {
     bank:state.bankScope==='sys'?'系统题库':(t?'我的题库':'教师题库'),
@@ -1914,8 +1901,8 @@ function planValues(){
 function planItemErr(k){
   if(k==='bank') return bankTotal()>0?null:'当前题库没有题目，请先选择题库或添加题目';
   if(k==='types') return state.types.size>0?null:'未选择题型';
-  if(k==='books') return state.books.size>0?null:(state.subject==='english'?'未选择年级':'未选择册次');
-  if(k==='lessons') return state.lessons.size>0?null:(state.subject==='english'?'未选择单元':'未选择课文');
+  if(k==='books') return state.books.size>0?null:('未选择'+subCfg().bookLabel);
+  if(k==='lessons') return state.lessons.size>0?null:('未选择'+subCfg().unitLabel);
   if(k==='seconds') return (Number(activeCfg().seconds)>=3&&Number(activeCfg().seconds)<=60)?null:'倒计时需在 3-60 秒之间';
   if(k==='count'){ const n=pool().length; return (Number(state.count)>=1&&Number(state.count)<=n)?null:`题量需在 1-${n} 之间（当前可选题目 ${n} 题）`; }
   return null;
@@ -1923,7 +1910,8 @@ function planItemErr(k){
 function renderPlan(){
   if(!$('planList'))return;
   const vals=planValues(), locked=state.planSaved;
-  const NAMES={bank:'题库',types:'题型',books:state.subject==='english'?'年级':'册次',lessons:state.subject==='english'?'单元':'课文',seconds:'计时',count:'题量'};
+  const cfg=subCfg();
+  const NAMES={bank:'题库',types:'题型',books:cfg.bookLabel,lessons:cfg.unitLabel,seconds:'计时',count:'题量'};
   let errCount=0;
   $('planList').innerHTML=CONFIRM_KEYS.map((k,i)=>{
     const err=planItemErr(k), bad=!!err;
@@ -1998,48 +1986,56 @@ $('pane-type').addEventListener('click',e=>{
   else{ state.types.add(v); b.classList.add('on'); }
   invalidate(['types','lessons']); syncLessons(); refreshSetup();
 });
+// 按当前学科动态生成题型专题
+function renderTopics(){
+  const cfg=subCfg(), tabs=$('topicTabs'), box=$('topicContainer');
+  tabs.innerHTML=cfg.topics.map((t,i)=>`<button class="setup-tab ${i===0?'on':''}" data-topic="${t.key}">${t.name}</button>`).join('');
+  box.innerHTML=cfg.topics.map((t,i)=>`<div id="topic-${t.key}" class="${i===0?'':'hidden'}">
+    <div class="set-sec">
+      <h3>${t.name} <button class="chip-clear" type="button" data-clear-topic="${t.key}" title="清除本专题已选题型">清除</button></h3>
+      <div class="chips">${t.types.map(tp=>`<button class="chip" data-value="${esc(tp)}">${esc(tp)}</button>`).join('')}</div>
+      ${t.tip?`<p class="field-hint" style="margin-top:8px">${esc(t.tip)}</p>`:''}
+    </div>
+  </div>`).join('');
+  // 恢复已选题型高亮
+  box.querySelectorAll('.chip[data-value]').forEach(c=>c.classList.toggle('on',state.types.has(c.dataset.value)));
+}
 $('topicTabs').addEventListener('click',e=>{
   const b=e.target.closest('.setup-tab'); if(!b)return;
   document.querySelectorAll('#topicTabs .setup-tab').forEach(x=>x.classList.toggle('on',x===b));
-  ['wenyan','shici','yuyong','english'].forEach(k=>{ const el=$('topic-'+k); if(el) el.classList.toggle('hidden',k!==b.dataset.topic); });
+  document.querySelectorAll('#topicContainer > div').forEach(d=>d.classList.toggle('hidden',d.id!=='topic-'+b.dataset.topic));
 });
 function switchSubject(subj){
   // 隐藏上方学科切换条（学科切换统一通过左侧菜单栏）
   $('subjectSwitch').classList.add('hidden');
   if(state.subject===subj)return;
   state.subject=subj;
+  const cfg=subCfg();
   document.querySelectorAll('#subjectSwitch .subject-btn').forEach(b=>b.classList.toggle('on',b.dataset.subject===subj));
   // 重置选择题型/册次/单元为该学科默认值
-  state.types=new Set(subj==='english'?['单词英译中']:[]);
-  state.books=new Set(subj==='english'?['三年级']:[BOOKS[0]]);
+  state.types=new Set();
+  state.books=new Set(cfg.grades?[cfg.grades[0]]:[BOOKS[0]]);
   state.lessons=new Set();
   state.confirmed={bank:false,types:false,books:false,lessons:false,seconds:false,count:false};
   state.planSaved=false;
   // 面板切换
-  $('book-cn').classList.toggle('hidden',subj==='english');
-  $('book-en').classList.toggle('hidden',subj!=='english');
-  $('bookPaneTab').textContent=subj==='english'?'出题年级':'出题册次';
-  // 题型 tab：英语时只显示英语专题
-  document.querySelectorAll('#topicTabs .setup-tab').forEach(t=>t.classList.toggle('hidden',subj==='english'&&t.dataset.topic!=='english'));
-  ['wenyan','shici','yuyong','english'].forEach(k=>{
-    const el=$('topic-'+k); if(el) el.classList.toggle('hidden',!(subj==='english'?k==='english':k!=='english'));
-  });
-  const firstTopic=document.querySelector('#topicTabs .setup-tab:not(.hidden)');
-  if(firstTopic) firstTopic.click();
-  // 重置各 row 的选中态
-  ['bookRow','enGradeRow'].forEach(id=>$(id).querySelectorAll('.chip').forEach(c=>{
-    c.classList.toggle('on',c.dataset.value===(subj==='english'?'三年级':BOOKS[0]));
-  }));
-  document.querySelectorAll('#pane-type .chip').forEach(c=>c.classList.toggle('on',c.dataset.value==='单词英译中'&&subj==='english'));
+  $('book-cn').classList.toggle('hidden',isGradeSubject());
+  $('book-en').classList.toggle('hidden',!isGradeSubject());
+  $('bookPaneTab').textContent=cfg.bookLabel==='年级'?'出题年级':'出题册次';
+  // 动态生成专题
+  renderTopics();
+  // 重置年级/册次 row 的选中态
+  const defBook=cfg.grades?cfg.grades[0]:BOOKS[0];
+  ['bookRow','enGradeRow'].forEach(id=>$(id).querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.value===defBook)));
   syncBookChips(); syncLessons(); refreshSetup();
 }
 $('subjectSwitch').addEventListener('click',e=>{
   const b=e.target.closest('.subject-btn'); if(!b)return;
   switchSubject(b.dataset.subject);
 });
-function bookRowId(){ return state.subject==='english'?'enGradeRow':'bookRow'; }
-function allBookLabel(){ return state.subject==='english'?'全年级':'全五册'; }
-function bookValues(){ return state.subject==='english'?EN_GRADES:BOOKS; }
+function bookRowId(){ return isGradeSubject()?'enGradeRow':'bookRow'; }
+function allBookLabel(){ return subCfg().allBook; }
+function bookValues(){ return subCfg().grades||BOOKS; }
 function syncBookChips(){
   const row=$(bookRowId()), all=row.querySelector('.chip.all');
   if(all) all.classList.toggle('on',bookValues().every(x=>state.books.has(x)));
@@ -2068,11 +2064,11 @@ $('pane-book').addEventListener('click',e=>{
   if(clr.dataset.clear==='books'){
     state.books=new Set();
     $(bookRowId()).querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
-    invalidate(['books','lessons']); syncLessons(); toast(state.subject==='english'?'已清除出题年级':'已清除出题册次');
+    invalidate(['books','lessons']); syncLessons(); toast('已清除出题'+subCfg().bookLabel);
   }else if(clr.dataset.clear==='lessons'){
     state.lessons=new Set();
     $(unitRowId()).querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
-    invalidate(['lessons']); refreshSetup(); toast(state.subject==='english'?'已清除单元选择':'已清除课文选择');
+    invalidate(['lessons']); refreshSetup(); toast('已清除'+subCfg().unitLabel+'选择');
   }
 });
 // 该课文在当前题库+册次范围内，是否至少有一道已选题型的题目
@@ -2080,8 +2076,8 @@ function lessonHasType(l){
   if(!state.types.size)return true;
   return scopedBank().some(q=>q.src===l&&state.books.has(q.b)&&state.types.has(q.t));
 }
-function unitRowId(){ return state.subject==='english'?'enUnitRow':'lessonRow'; }
-function allUnitLabel(){ return state.subject==='english'?'全部单元':'全部课文'; }
+function unitRowId(){ return isGradeSubject()?'enUnitRow':'lessonRow'; }
+function allUnitLabel(){ return subCfg().allUnit; }
 function syncLessons(){
   const avail=availableLessons(), usable=avail.filter(lessonHasType);
   const kept=[...state.lessons].filter(l=>usable.includes(l));
@@ -2872,11 +2868,11 @@ $('sideNav').addEventListener('click',e=>{
     else if(k==='duesStats'){ renderDuesStats(); show('duesStats'); }
     else{ renderDuesAd(); show('duesAd'); }
   }
-  else if(k==='home'||k==='english'){
+  else if(Object.values(SUBJECTS).some(s=>s.nav===k)){
+    const target=Object.values(SUBJECTS).find(s=>s.nav===k);
     const ts=teacherSubject(currentTeacher());
-    const want=k==='home'?'chinese':'english';
-    if(ts&&ts!==want){ toast('您的账号仅可使用'+(ts==='chinese'?'语文':'英语')+'PK');return; }
-    switchSubject(want); refreshSetup(); show('setup');
+    if(ts&&ts!==target.id){ toast('您的账号仅可使用'+(SUBJECTS[ts]||SUBJECTS.chinese).name+'PK');return; }
+    switchSubject(target.id); refreshSetup(); show('setup');
   }
   else if(k==='bank'){
     setBankExpanded($('bankSub').classList.contains('hidden'));
@@ -2901,10 +2897,18 @@ function setActiveNav(key,title){
   $('pageTitle').textContent=title||PAGE_TITLES[key]||'语文PK';
 }
 
-[...TYPES,...EN_TYPES].forEach(t=>{
+// 填充学科下拉（账号表单、账号筛选用中文名；错题筛选用 id）
+Object.values(SUBJECTS).forEach(s=>{
+  const o1=document.createElement('option'); o1.value=s.name; o1.textContent=s.name; $('mSubject').appendChild(o1);
+  const o2=document.createElement('option'); o2.value=s.name; o2.textContent=s.name; $('memberSubjectFilter').appendChild(o2);
+  const o3=document.createElement('option'); o3.value=s.id; o3.textContent=s.name; $('wrongSubjectFilter').appendChild(o3);
+  const o4=document.createElement('option'); o4.value=s.id; o4.textContent=s.name; $('filterSubject').appendChild(o4);
+  PAGE_TITLES[s.nav]=s.name+'PK';
+});
+ALL_TYPES.forEach(t=>{
   [ $('fType'), $('filterType') ].forEach(sel=>{ const o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o); });
 });
-[...BOOKS,...EN_GRADES].forEach(b=>{
+[...BOOKS,...GRADES].forEach(b=>{
   [ $('fBook'), $('filterBook') ].forEach(sel=>{ const o=document.createElement('option');o.value=b;o.textContent=b;sel.appendChild(o); });
 });
 
@@ -2943,7 +2947,7 @@ function renderBank(){
     if(showOwner) acts+=`<button class="btn sm adopt" data-id="${esc(q.id)}" title="复制纳入系统题库">＋ 纳入系统</button>`;
     const subj=subjectOf(q);
     return `<tr>
-      <td><span class="pill subj ${subj==='english'?'en':'cn'}">${subj==='english'?'英语':'语文'}</span></td>
+      <td><span class="pill subj ${subjectClass(subj)}">${subjectLabel(subj)}</span></td>
       <td><span class="pill">${esc(q.t)}</span></td>
       <td><span class="pill g">${esc(q.b)}</span></td>
       <td class="qcell">${esc(String(q.q||'').replace(/<[^>]+>/g,'')).replace(/\n/g,' ')}</td>
@@ -3157,7 +3161,7 @@ $('qForm').addEventListener('submit',e=>{
     a:Number($('fAns').value), q:$('fQ').value.trim(),
     o:['fA','fB','fC','fD'].map(k=>$(k).value.trim()),
     n:$('fNote').value.trim(),
-    subject:EN_TYPES.includes(qType)?'english':'chinese'
+    subject:(Object.values(SUBJECTS).find(s=>s.topics.some(t=>t.types.includes(qType)))||SUBJECTS.chinese).id
   };
   if(editingId){ const old=data.bank.find(x=>x.id===editingId); if(old&&old.owner)item.owner=old.owner; }
   else if(t) item.owner=t.account;
@@ -3256,7 +3260,7 @@ function renderWrongs(){
     const subj=subjectOf(w);
     return `<tr>
       <td class="h-time">${esc(w.time||'—')}</td>
-      <td><span class="subject-tag ${subj==='english'?'en':'cn'}">${subj==='english'?'英语':'语文'}</span></td>
+      <td><span class="subject-tag ${subjectClass(subj)}">${subjectLabel(subj)}</span></td>
       <td><span class="pill">${esc(w.type||'—')}</span></td>
       <td class="qcell" title="${esc(w.q||'')}">${esc(w.q||'—')}</td>
       <td><span class="wrong-answer">${esc(w.answer||'—')}</span></td>
@@ -3341,7 +3345,7 @@ $('clearHistory').addEventListener('click',()=>{
   saveData(); renderHistory(); refreshSetup(); toast('记录已清空');
 });
 
-applyCfg(); syncLessons(); syncBookChips(); updateAccount(); updateTypeCounts(); updateNavByRole(); checkBlock(); renderAdBanners();
+applyCfg(); renderTopics(); syncLessons(); syncBookChips(); updateAccount(); updateTypeCounts(); updateNavByRole(); checkBlock(); renderAdBanners();
 if(!isLoggedIn()){ document.querySelector('.login-card p').textContent='请输入管理员账号与密码'; $('loginMask').classList.remove('hidden'); $('loginUser').focus(); }
 else if(!restoreView()){
   if(isAdmin()){ renderDashboard(); show('dashboard'); }
