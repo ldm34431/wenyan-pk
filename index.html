@@ -1639,19 +1639,33 @@ function adminSubject(){
   const a=currentAdmin();
   return a?(a.subject||''):null;
 }
-// 是否有某模块权限：超管全有；学科管理员仅 pk/bank；普通分权管理员按勾选
+// 学科管理员可访问的模块（不含会员开通/注册账号/系统账号）
+const SUBJECT_ADMIN_MODULES=['pk','bank','history','wrongs','dues'];
+// 是否有某模块权限：超管全有；学科管理员按固定模块；普通分权管理员按勾选
 function hasPerm(mod){
   if(isSuperAdmin())return true;
   const a=currentAdmin(); if(!a)return false;
   const subj=a.subject||'';
-  if(subj)return mod==='pk'||mod==='bank'; // 学科管理员仅学科PK与题库
+  if(subj){
+    if(!SUBJECT_ADMIN_MODULES.includes(mod))return false;
+    if(mod==='dues')return false; // 会费模块由 nav 层精确控制（仅数据与统计，不含会员开通）
+    return true;
+  }
   return Array.isArray(a.perms)&&a.perms.includes(mod);
 }
+// 学科管理员可见的菜单白名单
+const SUBJECT_ADMIN_NAVS=['dues','duesData','duesStats','history','wrongs','bank','sysBank','teacherBank'];
 function hasNavPerm(nav){
   if(isSuperAdmin())return true;
-  if(currentAdmin()){
+  const a=currentAdmin();
+  if(a){
+    const as=a.subject||'';
     const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
     if(s)return hasPerm('pk');
+    if(as){
+      // 学科管理员：白名单内菜单（duesAd 会员开通不在内）
+      return SUBJECT_ADMIN_NAVS.includes(nav);
+    }
     if(nav==='sysBank'||nav==='teacherBank'||nav==='bank')return hasPerm('bank');
     const mod=ADMIN_MODULES.find(m=>m.nav.includes(nav));
     return mod?hasPerm(mod.id):true;
@@ -1687,12 +1701,10 @@ function updateNavByRole(){
     let show=true;
     if(nav==='sysAccount') show=superAdmin; // 系统账号仅超管
     else show=hasNavPerm(nav);
-    // 学科管理员：仅本科PK菜单 + 题库菜单
+    // 学科管理员：本科PK + 战绩/错题/题库/会费数据统计（白名单已控制，此处仅限定学科PK）
     if(as){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
       if(s) show=show&&s.id===as;
-      const isBank=nav==='bank'||nav==='sysBank'||nav==='teacherBank';
-      if(!s&&!isBank) show=false;
     }
     // 教师学科隔离
     const t=currentTeacher(), ts=teacherSubject(t);
@@ -1991,6 +2003,10 @@ function subjectClass(subj){ return subj==='chinese'?'cn':(subj==='english'?'en'
 function scopeSubject(){
   const as=adminSubject(); if(as)return as;
   const t=currentTeacher(); return t?teacherSubject(t):null;
+}
+// 某学科下已实名（认定注册）的老师账号集合，用于战绩/错题/会费按账号过滤
+function subjectTeacherAccounts(subj){
+  return new Set((data.members||[]).filter(m=>m.verified!==false&&teacherSubject(m)===subj).map(m=>m.account));
 }
 function scopedBank(){
   const t=currentTeacher(), ss=scopeSubject();
@@ -2911,8 +2927,18 @@ function updateTechClock(){
   el.textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false});
 }
 setInterval(updateTechClock,1000); updateTechClock();
+// 会费数据作用域：学科管理员仅限本科已实名老师账号及其缴费记录
+function duesScope(){
+  const as=adminSubject();
+  if(!as)return {members:data.members||[],recs:data.payRecords||[]};
+  const accs=subjectTeacherAccounts(as);
+  return {
+    members:(data.members||[]).filter(m=>accs.has(m.account)),
+    recs:(data.payRecords||[]).filter(r=>accs.has(r.account))
+  };
+}
 function duesInfo(){
-  return (data.members||[]).map(m=>{
+  return duesScope().members.map(m=>{
     const left=daysLeft(m);
     const self=m.verified===false;
     let status,cls;
@@ -2927,7 +2953,7 @@ function duesInfo(){
 /* 会费数据：明细表 */
 /* 会费数据：数据看板（统计卡 + 分布 + 排行） */
 function renderDuesData(){
-  const ms=data.members||[], info=duesInfo(), recs=data.payRecords||[];
+  const sc=duesScope(), ms=sc.members, info=duesInfo(), recs=sc.recs;
   const totalDays=info.reduce((s,x)=>s+x.vipTotal,0);
   const active=info.filter(x=>x.cls==='ok'||x.cls==='soon').length;
   const soon=info.filter(x=>x.cls==='soon').length;
@@ -2954,7 +2980,7 @@ function renderDuesData(){
 }
 /* 会费统计：充值缴纳管理（账号会费 + 缴费记录） */
 function renderDuesStats(){
-  const ms=data.members||[], info=duesInfo(), recs=data.payRecords||[];
+  const sc=duesScope(), ms=sc.members, info=duesInfo(), recs=sc.recs;
   $('duesScope').textContent=`管理 ${ms.length} 个教师账号的会员充值与缴费记录，共 ${recs.length} 笔记录`;
   // 账号会费明细
   const rows=info.map(x=>{
@@ -2984,7 +3010,7 @@ function parsePlan(text){
 }
 $('openRecharge').addEventListener('click',()=>{
   const sel=$('rcAccount');
-  sel.innerHTML=(data.members||[]).map(m=>`<option value="${esc(m.account)}">${esc(m.account)}${m.name&&m.name!==m.account?'（'+esc(m.name)+'）':''}</option>`).join('');
+  sel.innerHTML=duesScope().members.map(m=>`<option value="${esc(m.account)}">${esc(m.account)}${m.name&&m.name!==m.account?'（'+esc(m.name)+'）':''}</option>`).join('');
   if(!sel.options.length){ toast('请先添加教师账号');return; }
   const cfg=data.adConfig||DEFAULT_AD;
   const prices=Array.isArray(cfg.prices)?cfg.prices:DEFAULT_AD.prices;
@@ -3199,13 +3225,16 @@ let bankScope='sys', bankOwner=null;
 function isSystemQ(q){ return !q.owner; }
 function renderBank(){
   const kw=$('qSearch').value.trim().toLowerCase();
-  const t=currentTeacher(), ss=scopeSubject();
+  const t=currentTeacher(), as=adminSubject(), ss=scopeSubject();
   // 学科管理员/教师：锁定学科筛选为自己的学科
   if(ss){ $('filterSubject').value=ss; $('filterSubject').disabled=true; }
   else{ $('filterSubject').disabled=false; }
   const ft=$('filterType').value, fb=$('filterBook').value, fsub=$('filterSubject').value;
+  const subAccs=as?subjectTeacherAccounts(as):null;
   const list=data.bank.filter(q=>
     (bankScope==='sys'?isSystemQ(q):!isSystemQ(q)&&(bankOwner?q.owner===bankOwner:(!t||q.owner===t.account)))&&
+    // 学科管理员教师题库：仅本科老师的个人题库
+    (!subAccs||bankScope!=='teacher'||(q.owner&&subAccs.has(q.owner)))&&
     (!ss||subjectOf(q)===ss)&&
     (!fsub||subjectOf(q)===fsub)&&
     (!ft||q.t===ft)&&(!fb||q.b===fb)&&
@@ -3522,13 +3551,15 @@ function wrongDateStr(w){
 }
 // 当前筛选条件（权限 + 学科 + 时间段）下的错题，供渲染与导出共用
 function wrongFiltered(){
-  const t=currentTeacher(), ss=scopeSubject();
+  const t=currentTeacher(), as=adminSubject(), ss=scopeSubject();
   const sf=$('wrongSubjectFilter')?$('wrongSubjectFilter').value:'';
   const from=$('wrongDateFrom')?$('wrongDateFrom').value:'';
   const to=$('wrongDateTo')?$('wrongDateTo').value:'';
+  const subAccs=as?subjectTeacherAccounts(as):null;
   return (data.wrongs||[]).filter(w=>{
     if(t&&w.account!==t.account)return false;
-    if(ss&&subjectOf(w)!==ss)return false;
+    if(subAccs&&(!w.account||!subAccs.has(w.account)))return false;
+    if(!subAccs&&ss&&subjectOf(w)!==ss)return false;
     if(sf&&subjectOf(w)!==sf)return false;
     const d=wrongDateStr(w);
     if(from&&(!d||d<from))return false;
@@ -3602,9 +3633,15 @@ $('exportWrongs').addEventListener('click',()=>{
   toast(`已导出 ${list.length} 条错题记录`);
 });
 function historyScope(){
-  const t=currentTeacher(), ss=scopeSubject();
+  const t=currentTeacher(), as=adminSubject(), ss=scopeSubject();
   let list=t?data.history.filter(h=>h.owner===t.account):data.history.slice();
-  if(ss)list=list.filter(h=>subjectOf(h)===ss);
+  if(as){
+    // 学科管理员：仅本科老师账号下的战绩
+    const accs=subjectTeacherAccounts(as);
+    list=list.filter(h=>h.owner&&accs.has(h.owner));
+  }else if(ss){
+    list=list.filter(h=>subjectOf(h)===ss);
+  }
   return list;
 }
 function renderHistory(){
