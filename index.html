@@ -2985,7 +2985,12 @@ function renderDuesData(){
 /* 会费统计：充值缴纳管理（账号会费 + 缴费记录） */
 function renderDuesStats(){
   const sc=duesScope(), ms=sc.members, info=duesInfo(), recs=sc.recs;
-  $('duesScope').textContent=`管理 ${ms.length} 个教师账号的会员充值与缴费记录，共 ${recs.length} 笔记录`;
+  const as=adminSubject();
+  // 充值缴纳仅超级管理员可用；学科管理员只读本学科数据
+  const rechargeBtn=$('openRecharge'); if(rechargeBtn)rechargeBtn.classList.toggle('hidden',!!as);
+  $('duesScope').textContent=as
+    ?`仅显示${subjectLabel(as)}学科教师账号的会费情况，共 ${ms.length} 个账号、${recs.length} 笔记录`
+    :`管理 ${ms.length} 个教师账号的会员充值与缴费记录，共 ${recs.length} 笔记录`;
   // 账号会费明细
   const rows=info.map(x=>{
     const paid=recs.filter(r=>r.account===x.m.account).reduce((s,r)=>s+(Number(r.amount)||0),0);
@@ -2997,7 +3002,7 @@ function renderDuesStats(){
   const sorted=[...recs].sort((a,b)=>(b.time||0)-(a.time||0));
   const canDelPay=isSuperAdmin(); // 仅超级管理员可删除缴费记录
   const recRows=sorted.map(r=>`<tr><td>${esc(r.timeText||'—')}</td><td>${esc(r.account||'—')}</td><td>${r.days||0} 天</td><td>¥${(Number(r.amount)||0).toFixed(2)}</td><td>${esc(r.note||'—')}</td><td>${canDelPay?`<button class="btn sm danger delPay" data-id="${esc(r.id)}">删除</button>`:'<span class="cell-none">—</span>'}</td></tr>`).join('');
-  $('payRecordsTable').innerHTML=recRows||'<tr><td colspan="6" class="empty">暂无缴费记录，点击右上角「充值缴纳」添加</td></tr>';
+  $('payRecordsTable').innerHTML=recRows||`<tr><td colspan="6" class="empty">暂无缴费记录${as?'':'，点击右上角「充值缴纳」添加'}</td></tr>`;
   $('payRecordsTable').querySelectorAll('.delPay').forEach(btn=>btn.addEventListener('click',()=>{
     if(!isSuperAdmin()){ toast('仅超级管理员可删除缴费记录');return; }
     if(!confirm('确认删除该缴费记录？注意：删除记录不会扣减已充值的会员天数。'))return;
@@ -3015,6 +3020,7 @@ function parsePlan(text){
   return Number.isFinite(amount)&&Number.isFinite(days)&&days>0?{amount,days}:null;
 }
 $('openRecharge').addEventListener('click',()=>{
+  if(adminSubject()){ toast('学科管理员无权执行充值缴纳');return; }
   const sel=$('rcAccount');
   sel.innerHTML=duesScope().members.map(m=>`<option value="${esc(m.account)}">${esc(m.account)}${m.name&&m.name!==m.account?'（'+esc(m.name)+'）':''}</option>`).join('');
   if(!sel.options.length){ toast('请先添加教师账号');return; }
