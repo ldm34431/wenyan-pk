@@ -508,6 +508,41 @@
   #dashboard .tech-card-head { margin-bottom:8px; }
   #dashboard .dash-card h3 { font-size:13px; }
   #dashboard .bar-row { margin-bottom:5px;font-size:12px;grid-template-columns:96px 1fr 38px;gap:9px; }
+  /* 数据看板科技感图表 */
+  .dash-toolbar { display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 14px;margin-bottom:12px;border-radius:9px;border:1px solid rgba(90,220,190,.25);background:linear-gradient(100deg,rgba(18,36,58,.9),rgba(18,48,46,.85));color:#cfe8dd;flex-wrap:wrap; }
+  .dash-toolbar-left { display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.3px; }
+  .dash-toolbar-right { display:flex;align-items:center;gap:12px; }
+  .dash-toolbar .badge { padding:4px 12px;border-radius:12px;background:linear-gradient(135deg,#2e9e7b,#1d6f66);color:#fff;font-size:11px;white-space:nowrap; }
+  .tool-clock { font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:1px;color:#7fe6c4; }
+  .dash-chart-grid { display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start; }
+  .dash-chart-grid .dash-card { margin-bottom:0; }
+  .chart-card { min-height:206px; }
+  .chart-legend { display:flex;flex-direction:column;gap:6px;margin-top:8px; }
+  .legend-item { display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted); }
+  .legend-item b { margin-left:auto;color:var(--txt);font-variant-numeric:tabular-nums; }
+  .legend-item .dot { width:9px;height:9px;border-radius:50%; }
+  .legend-item .dot.blue { background:var(--blue);box-shadow:0 0 8px var(--blue); }
+  .legend-item .dot.draw { background:var(--gold);box-shadow:0 0 8px var(--gold); }
+  .legend-item .dot.red { background:var(--red);box-shadow:0 0 8px var(--red); }
+  .donut-wrap { position:relative;display:flex;justify-content:center;align-items:center;margin:2px 0 4px; }
+  .donut { width:118px;height:118px;transform:rotate(-90deg); }
+  .donut-track { fill:none;stroke:rgba(120,180,160,.14);stroke-width:11; }
+  .donut-seg { fill:none;stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .6s,stroke-dashoffset .6s; }
+  .donut-seg.seg-blue { stroke:var(--blue);filter:drop-shadow(0 0 4px rgba(76,141,255,.5)); }
+  .donut-seg.seg-draw { stroke:var(--gold);filter:drop-shadow(0 0 4px rgba(232,200,122,.5)); }
+  .donut-seg.seg-red { stroke:var(--red);filter:drop-shadow(0 0 4px rgba(217,58,48,.5)); }
+  .donut-center { position:absolute;display:flex;flex-direction:column;align-items:center; }
+  .donut-center b { font-size:22px;font-family:ui-monospace,monospace;color:var(--txt); }
+  .donut-center span { font-size:10px;color:var(--muted); }
+  .gauge-wrap { position:relative;display:flex;justify-content:center;margin:6px 0 0; }
+  .gauge { width:190px;height:104px; }
+  .gauge-track { fill:none;stroke:rgba(120,180,160,.14);stroke-width:12;stroke-linecap:round; }
+  .gauge-fill { fill:none;stroke:url(#gaugeGrad);stroke:var(--brand);stroke-width:12;stroke-linecap:round;transition:stroke-dasharray .6s;filter:drop-shadow(0 0 5px rgba(94,224,176,.5)); }
+  .gauge-center { position:absolute;bottom:2px;display:flex;flex-direction:column;align-items:center; }
+  .gauge-center b { font-size:26px;font-family:ui-monospace,monospace;color:var(--brand); }
+  .gauge-center span { font-size:11px;color:var(--muted); }
+  .chart-footnote { text-align:center;font-size:10px;color:var(--muted);margin:2px 0 0; }
+  .bar-chart .bar-row { grid-template-columns:88px 1fr 34px; }
   .tech-stat { transition:transform .2s,box-shadow .2s,border-color .2s; }
   .tech-stat:hover { transform:translateY(-2px);border-color:rgba(94,224,176,.55);box-shadow:0 8px 24px rgba(18,80,70,.14); }
   .tech-stat::after { content:'';position:absolute;right:-20px;bottom:-20px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(94,224,176,.09),transparent 70%);pointer-events:none; }
@@ -807,35 +842,53 @@
   <!-- 数据看板 -->
   <section id="dashboard" class="hidden">
     <div class="ad-banner" id="dashAdBanner"></div>
-    <div class="dash-hero tech-hero">
-      <div class="tech-hero-grid"></div>
-      <div class="tech-hero-glow"></div>
-      <div class="tech-hero-scan"></div>
-      <div class="tech-corner tl"></div><div class="tech-corner br"></div>
-      <div class="tech-hero-content">
-        <div class="tech-status"><span class="tech-pulse"></span><span>数据中枢 · 实时同步</span></div>
-        <h2 id="dashHello">您好，管理员</h2>
-        <p id="dashScope">当前展示全系统数据</p>
-      </div>
-      <div class="tech-hero-right">
-        <span class="badge" id="dashBadge">超级管理员</span>
-        <div class="tech-clock" id="techClock">--:--:--</div>
-        <div class="tech-clock-label">系统时间 / 本地</div>
-      </div>
+    <div class="dash-toolbar">
+      <div class="dash-toolbar-left"><span class="tech-pulse"></span><span id="dashScope">当前展示全系统数据</span></div>
+      <div class="dash-toolbar-right"><span class="badge" id="dashBadge">超级管理员</span><span class="tool-clock" id="techClock">--:--:--</span></div>
     </div>
     <div class="stat-grid tech-stats dash-stats">
       <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">♙</span><span class="tech-stat-tag" id="dMemberTag">账号</span></div><b id="dMemberCount">0</b><span id="dMemberLabel">注册账号数</span></div>
       <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">▤</span><span class="tech-stat-tag">题库</span></div><b id="dTotal">0</b><span>可用题目</span></div>
       <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">⚡</span><span class="tech-stat-tag">对战</span></div><b id="dPlays">0</b><span>对战场次</span></div>
       <div class="stat tech-stat"><div class="tech-stat-top"><span class="tech-stat-ico">◆</span><span class="tech-stat-tag">得分</span></div><b id="dScore">0</b><span>累计得分</span></div>
-      <div class="stat tech-stat stat-blue"><div class="tech-stat-top"><span class="tech-stat-ico">⚔</span><span class="tech-stat-tag" id="dBlueLabel">蓝队胜</span></div><b id="dBlueWin">0</b><span>胜场</span></div>
-      <div class="stat tech-stat stat-draw"><div class="tech-stat-top"><span class="tech-stat-ico">◈</span><span class="tech-stat-tag">平局</span></div><b id="dDraw">0</b><span>平局场次</span></div>
-      <div class="stat tech-stat stat-red"><div class="tech-stat-top"><span class="tech-stat-ico">⚔</span><span class="tech-stat-tag" id="dRedLabel">红队胜</span></div><b id="dRedWin">0</b><span>胜场</span></div>
-      <div class="stat tech-stat stat-rate"><div class="tech-stat-top"><span class="tech-stat-ico">◉</span><span class="tech-stat-tag">胜率</span></div><b id="dWinRate">0%</b><span id="dWinRateLabel">蓝队胜率</span></div>
     </div>
-    <div class="dash-grid">
-      <div class="dash-card tech-card"><div class="tech-card-head"><h3><span class="tech-h3-bar"></span>题型分布</h3><span class="tech-card-tag">题型维度</span></div><div id="dTypeBars"></div></div>
-      <div class="dash-card tech-card"><div class="tech-card-head"><h3><span class="tech-h3-bar"></span>册次分布</h3><span class="tech-card-tag">教材维度</span></div><div id="dBookBars"></div></div>
+    <div class="dash-chart-grid">
+      <div class="dash-card tech-card chart-card">
+        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>战绩分布</h3><span class="tech-card-tag">BATTLE</span></div>
+        <div class="donut-wrap">
+          <svg class="donut" id="dDonut" viewBox="0 0 120 120">
+            <circle class="donut-track" cx="60" cy="60" r="48"></circle>
+            <circle class="donut-seg seg-blue" cx="60" cy="60" r="48" id="dDonutBlue"></circle>
+            <circle class="donut-seg seg-draw" cx="60" cy="60" r="48" id="dDonutDraw"></circle>
+            <circle class="donut-seg seg-red" cx="60" cy="60" r="48" id="dDonutRed"></circle>
+          </svg>
+          <div class="donut-center"><b id="dPlaysCenter">0</b><span>总场次</span></div>
+        </div>
+        <div class="chart-legend">
+          <div class="legend-item"><span class="dot blue"></span><span id="dBlueLabel">蓝队胜</span><b id="dBlueWin">0</b></div>
+          <div class="legend-item"><span class="dot draw"></span><span>平局</span><b id="dDraw">0</b></div>
+          <div class="legend-item"><span class="dot red"></span><span id="dRedLabel">红队胜</span><b id="dRedWin">0</b></div>
+        </div>
+      </div>
+      <div class="dash-card tech-card chart-card">
+        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>蓝队胜率</h3><span class="tech-card-tag">WIN RATE</span></div>
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 200 110">
+            <path class="gauge-track" d="M20 100 A80 80 0 0 1 180 100"></path>
+            <path class="gauge-fill" id="dGaugeFill" d="M20 100 A80 80 0 0 1 180 100"></path>
+          </svg>
+          <div class="gauge-center"><b id="dWinRate">0%</b><span id="dWinRateLabel">蓝队胜率</span></div>
+        </div>
+        <p class="chart-footnote">基于已分出胜负的对战场次计算</p>
+      </div>
+      <div class="dash-card tech-card chart-card">
+        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>题型分布</h3><span class="tech-card-tag">TYPE</span></div>
+        <div id="dTypeBars" class="bar-chart"></div>
+      </div>
+      <div class="dash-card tech-card chart-card">
+        <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>册次分布</h3><span class="tech-card-tag" id="dBookTag">SOURCE</span></div>
+        <div id="dBookBars" class="bar-chart"></div>
+      </div>
     </div>
   </section>
 
@@ -3098,8 +3151,7 @@ function renderDashboard(){
     seenQ.add(key); uniqBank.push(q);
   });
   const hist=historyScope();
-  $('dashHello').textContent=t?`您好，${t.name||'教师'}`:'您好，管理员';
-  $('dashScope').textContent=ss?`仅统计${subjectLabel(ss)}学科的题库与战绩数据`:(t?'仅统计您本人的题库与战绩数据':'当前展示全系统的题库与战绩');
+  $('dashScope').textContent=ss?`仅统计${subjectLabel(ss)}学科的题库与战绩数据`:(t?'仅统计您本人的题库与战绩数据':'当前展示全系统的题库与战绩数据');
   $('dashBadge').textContent=t?'教师账号':(adminSubject()?'学科管理员':'超级管理员');
   $('dMemberTag').textContent=(t||ss)?'我的':'账号';
   $('dMemberCount').textContent=(t||ss)?bank.length:data.members.length;
@@ -3127,10 +3179,27 @@ function renderDashboard(){
   $('dBlueWin').textContent=blue;
   $('dDraw').textContent=draw;
   $('dRedWin').textContent=red;
+  $('dPlaysCenter').textContent=hist.length;
   const decided=blue+red; // 分出胜负的场次
   const rate=decided?Math.round(blue/decided*100):0;
   $('dWinRate').textContent=rate+'%';
   $('dWinRateLabel').textContent=bn+'胜率';
+  // 环形图：蓝胜/平局/红胜占比
+  const C=2*Math.PI*48, total=hist.length||1;
+  const segs=[['dDonutBlue',blue],['dDonutDraw',draw],['dDonutRed',red]];
+  let offset=0;
+  segs.forEach(([id,val])=>{
+    const el=$(id), len=C*val/total;
+    el.style.strokeDasharray=`${len} ${C-len}`;
+    el.style.strokeDashoffset=`${-offset}`;
+    offset+=len;
+  });
+  // 仪表盘：蓝队胜率
+  const gaugeLen=Math.PI*80;
+  const gf=$('dGaugeFill');
+  gf.style.strokeDasharray=`${gaugeLen*rate/100} ${gaugeLen}`;
+  // 册次/年级标签
+  $('dBookTag').textContent=subCfg().grades?'年级维度':'教材维度';
 }
 
 /* ---------- 管理后台 ---------- */
