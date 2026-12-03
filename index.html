@@ -421,6 +421,9 @@
   .sys-account-grid { display:grid;grid-template-columns:1fr 1.2fr;gap:16px;align-items:start;margin-bottom:16px; }
   .sys-account-grid .dash-card { margin-bottom:0; }
   .sys-account-grid .tech-card-head .btn { margin-left:auto; }
+  .admin-type-super,.admin-type-sub { display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap; }
+  .admin-type-super { background:rgba(232,200,122,.18);color:var(--gold); }
+  .admin-type-sub { background:rgba(76,141,255,.14);color:var(--blue-lt); }
   .admin-perms { display:flex;flex-wrap:wrap;gap:4px; }
   .admin-perm-tag { padding:2px 7px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-size:10px;white-space:nowrap; }
   .perm-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px; }
@@ -785,38 +788,17 @@
 
   <!-- 系统账号页 -->
   <section id="sysAccount" class="hidden">
-    <div class="dues-hero">
-      <div class="dues-hero-grid"></div>
-      <div class="dues-hero-content">
-        <div class="dues-status"><span class="dues-pulse"></span>系统账号与权限管理</div>
-        <h2>系统账号</h2>
-        <p>超级管理员拥有全部权限；分权管理员按勾选模块授权</p>
+    <div class="member-card">
+      <div class="member-head">
+        <div class="member-title"><h2>系统账号</h2><span id="sysAdminCount"></span></div>
+        <div class="row-actions"><button class="btn primary" id="addSubAdmin">+ 新增管理员</button></div>
       </div>
-    </div>
-    <div class="sys-account-grid">
-      <div class="dash-card tech-card">
-        <div class="tech-card-head">
-          <h3><span class="tech-h3-bar"></span>超级管理员</h3>
-          <span class="tech-card-tag">SUPER ADMIN</span>
-        </div>
-        <div class="field"><label>登录账号</label><input id="sysAdminUser" readonly style="color:var(--txt);font-weight:600"></div>
-        <div class="field" style="margin-top:12px"><label>登录密码</label><input id="sysAdminPass" readonly style="color:var(--muted);letter-spacing:2px"></div>
-        <div class="row-actions" style="margin-top:18px;justify-content:flex-start">
-          <button class="btn primary" id="editSysAccount">修改账号</button>
-          <button class="btn" id="changeAdminPwd2">修改密码</button>
-        </div>
-        <p class="note" style="margin-top:14px">超级管理员由系统内置，不可删除，始终拥有全部权限。</p>
+      <div class="table-wrap">
+        <table class="member-table"><thead><tr>
+          <th class="col-idx">序号</th><th>类型</th><th>姓名</th><th>账号</th><th>登录密码</th><th>授权模块</th><th class="col-act">操作</th>
+        </tr></thead><tbody id="sysAdminList"></tbody></table>
       </div>
-      <div class="dash-card tech-card">
-        <div class="tech-card-head">
-          <h3><span class="tech-h3-bar"></span>分权管理员</h3>
-          <button class="btn sm primary" id="addSubAdmin">+ 新增管理员</button>
-        </div>
-        <div class="table-wrap" style="max-height:360px">
-          <table><thead><tr><th>姓名</th><th>账号</th><th>授权模块</th><th style="width:140px">操作</th></tr></thead><tbody id="subAdminList"></tbody></table>
-        </div>
-        <p class="note" style="margin-top:12px">分权管理员仅可访问被授权的模块，无法管理系统账号。</p>
-      </div>
+      <p class="note" style="margin:12px 4px 0">超级管理员由系统内置，不可删除，始终拥有全部权限；分权管理员仅可访问被授权的模块。</p>
     </div>
   </section>
 
@@ -2572,18 +2554,40 @@ document.addEventListener('click',e=>{ if(e.target&&e.target.id==='blockLogout')
 /* 系统账号（超级管理员）管理 */
 let editingSubAdmin=null;
 function renderSysAccount(){
-  $('sysAdminUser').value=data.config.adminUser||'admin';
-  $('sysAdminPass').value=data.config.adminPassPlain||'—';
-  // 分权管理员列表
   const admins=data.admins||[];
-  $('subAdminList').innerHTML=admins.length?admins.map(a=>{
+  $('sysAdminCount').textContent=`共 ${1+admins.length} 个系统账号`;
+  const allPerms=ADMIN_MODULES.map(m=>m.name);
+  // 超级管理员行（始终全部权限）
+  const superRow=`<tr class="admin-row">
+    <td><span class="idx-num">1</span></td>
+    <td><span class="admin-type-super">超级管理员</span></td>
+    <td class="cell-name"><div class="admin-name-wrap">系统内置<span class="admin-badge">SUPER ADMIN</span></div></td>
+    <td>${esc(data.config.adminUser||'admin')}</td>
+    <td class="cell-pass">${esc(data.config.adminPassPlain||'—')}</td>
+    <td><div class="admin-perms">${allPerms.map(n=>`<span class="admin-perm-tag">${n}</span>`).join('')}</div></td>
+    <td><div class="row-actions"><button class="btn sm editSysBtn">修改账号</button><button class="btn sm pwdSysBtn">修改密码</button></div></td>
+  </tr>`;
+  const subRows=admins.map((a,i)=>{
     const perms=Array.isArray(a.perms)?a.perms:[];
     const tags=perms.length?perms.map(p=>{const m=ADMIN_MODULES.find(m=>m.id===p);return m?`<span class="admin-perm-tag">${m.name}</span>`:'';}).join(''):'<span class="cell-none">无权限</span>';
-    return `<tr><td class="cell-name">${esc(a.name||'—')}</td><td>${esc(a.account||'—')}</td><td><div class="admin-perms">${tags}</div></td>
-      <td><div class="row-actions"><button class="btn sm editSubAdmin" data-id="${esc(a.id)}">编辑</button><button class="btn sm danger delSubAdmin" data-id="${esc(a.id)}">删除</button></div></td></tr>`;
-  }).join(''):'<tr><td colspan="4" class="empty">暂无分权管理员，点击右上角新增</td></tr>';
-  $('subAdminList').querySelectorAll('.editSubAdmin').forEach(btn=>btn.addEventListener('click',()=>openSubAdminForm(btn.dataset.id)));
-  $('subAdminList').querySelectorAll('.delSubAdmin').forEach(btn=>btn.addEventListener('click',()=>{
+    return `<tr>
+      <td><span class="idx-num">${i+2}</span></td>
+      <td><span class="admin-type-sub">分权管理员</span></td>
+      <td class="cell-name">${esc(a.name||'—')}</td>
+      <td>${esc(a.account||'—')}</td>
+      <td class="cell-pass">${esc(a.passPlain||'—')}</td>
+      <td><div class="admin-perms">${tags}</div></td>
+      <td><div class="row-actions"><button class="btn sm editSubAdmin" data-id="${esc(a.id)}">编辑</button><button class="btn sm danger delSubAdmin" data-id="${esc(a.id)}">删除</button></div></td>
+    </tr>`;
+  }).join('');
+  $('sysAdminList').innerHTML=superRow+subRows;
+  // 事件绑定
+  const editSuper=$('sysAdminList').querySelector('.editSysBtn');
+  if(editSuper)editSuper.addEventListener('click',()=>{ $('sysAccountForm').reset(); $('sysAccountMask').classList.remove('hidden'); $('safNew').focus(); });
+  const pwdSuper=$('sysAdminList').querySelector('.pwdSysBtn');
+  if(pwdSuper)pwdSuper.addEventListener('click',()=>{ $('adminPwdForm').reset(); $('adminPwdMask').classList.remove('hidden'); $('apOld').focus(); });
+  $('sysAdminList').querySelectorAll('.editSubAdmin').forEach(btn=>btn.addEventListener('click',()=>openSubAdminForm(btn.dataset.id)));
+  $('sysAdminList').querySelectorAll('.delSubAdmin').forEach(btn=>btn.addEventListener('click',()=>{
     const a=(data.admins||[]).find(x=>x.id===btn.dataset.id); if(!a)return;
     if(!confirm(`确认删除管理员「${a.name||a.account}」？删除后该账号将无法登录。`))return;
     data.admins=(data.admins||[]).filter(x=>x.id!==a.id);
@@ -2627,8 +2631,6 @@ $('subAdminForm').addEventListener('submit',e=>{
   saveData(); $('subAdminMask').classList.add('hidden'); editingSubAdmin=null;
   renderSysAccount(); toast(wasEditing?'管理员已更新':'管理员已新增');
 });
-$('editSysAccount').addEventListener('click',()=>{ $('sysAccountForm').reset(); $('sysAccountMask').classList.remove('hidden'); $('safNew').focus(); });
-$('changeAdminPwd2').addEventListener('click',()=>{ $('adminPwdForm').reset(); $('adminPwdMask').classList.remove('hidden'); $('apOld').focus(); });
 $('safCancel').addEventListener('click',()=>{ $('sysAccountForm').reset(); $('sysAccountMask').classList.add('hidden'); });
 $('sysAccountForm').addEventListener('submit',e=>{
   e.preventDefault();
