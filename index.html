@@ -2403,7 +2403,11 @@ $('addMember').addEventListener('click',()=>{
 $('memberMask').addEventListener('click',e=>{ if(e.target===$('memberMask')) resetMemberForm(); });
 function daysLeft(m){
   if(!m.vipExpire)return null;
-  return Math.max(0,Math.ceil((m.vipExpire-Date.now())/86400000));
+  const exp=new Date(m.vipExpire), now=new Date();
+  // 按自然日计算剩余天数：每天固定减少 1 天，避免 Math.ceil 导致刚开通数日内数字不变
+  const expDay=Date.UTC(exp.getFullYear(),exp.getMonth(),exp.getDate());
+  const nowDay=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.max(0,Math.round((expDay-nowDay)/86400000));
 }
 // 账号是否处于禁用：手动禁用，或会员已过期（剩余0天）
 function isAccountDisabled(m){
