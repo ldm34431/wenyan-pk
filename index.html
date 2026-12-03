@@ -1365,6 +1365,7 @@
     <h2>充值缴纳</h2>
     <p class="modal-desc">为教师账号充值会员天数并记录缴纳金额。充值后累计天数与到期日自动更新。</p>
     <div class="field"><label>选择账号</label><select id="rcAccount" required></select></div>
+    <div class="field"><label>会员费档位（选择后自动填入，可修改）</label><select id="rcPlan"><option value="">自定义（手动填写）</option></select></div>
     <div class="field"><label>充值天数</label><input id="rcDays" type="number" min="1" placeholder="请输入充值天数" required></div>
     <div class="field"><label>缴纳金额（元）</label><input id="rcAmount" type="number" min="0" step="0.01" placeholder="请输入金额，可填 0" required></div>
     <div class="field"><label>备注（选填）</label><input id="rcNote" placeholder="如：2026年度会员费"></div>
@@ -2618,11 +2619,27 @@ function renderDuesStats(){
   }));
 }
 /* 充值缴纳逻辑 */
+// 解析档位文本「5元/30天」「100元/终身VIP」→ {amount,days}
+function parsePlan(text){
+  const m=String(text||'').match(/([\d.]+)\s*元\s*\/\s*(\d+|终身)/);
+  if(!m)return null;
+  const amount=Number(m[1]);
+  const days=m[2]==='终身'?36500:Number(m[2]);
+  return Number.isFinite(amount)&&Number.isFinite(days)&&days>0?{amount,days}:null;
+}
 $('openRecharge').addEventListener('click',()=>{
   const sel=$('rcAccount');
   sel.innerHTML=(data.members||[]).map(m=>`<option value="${esc(m.account)}">${esc(m.account)}${m.name&&m.name!==m.account?'（'+esc(m.name)+'）':''}</option>`).join('');
   if(!sel.options.length){ toast('请先添加教师账号');return; }
+  const cfg=data.adConfig||DEFAULT_AD;
+  const prices=Array.isArray(cfg.prices)?cfg.prices:DEFAULT_AD.prices;
+  $('rcPlan').innerHTML='<option value="">自定义（手动填写）</option>'+prices.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
   $('rechargeForm').reset(); $('rechargeMask').classList.remove('hidden'); $('rcDays').focus();
+});
+$('rcPlan').addEventListener('change',e=>{
+  const p=parsePlan(e.target.value);
+  if(p){ $('rcDays').value=p.days; $('rcAmount').value=p.amount; }
+  else{ $('rcDays').value=''; $('rcAmount').value=''; }
 });
 $('rcCancel').addEventListener('click',()=>$('rechargeMask').classList.add('hidden'));
 $('rechargeMask').addEventListener('click',e=>{ if(e.target===$('rechargeMask')) $('rechargeMask').classList.add('hidden'); });
