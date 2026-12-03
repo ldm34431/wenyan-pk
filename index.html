@@ -1193,7 +1193,7 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr id="qHead"><th style="width:70px">学科</th><th style="width:90px">题型</th><th style="width:74px">册次/年级</th><th>题干</th><th style="width:160px">出处</th><th id="qOwnerTh" class="hidden" style="width:100px">所属教师</th><th style="width:190px">操作</th></tr></thead>
+          <thead><tr id="qHead"><th class="col-idx">序号</th><th style="width:70px">学科</th><th style="width:90px">题型</th><th style="width:74px">册次/年级</th><th>题干</th><th style="width:160px">出处</th><th id="qOwnerTh" class="hidden" style="width:100px">所属教师</th><th style="width:190px">操作</th></tr></thead>
           <tbody id="qList"></tbody>
         </table>
       </div>
@@ -3000,13 +3000,14 @@ function renderBank(){
     <div class="bs"><b>${typeCount}</b><span>涉及题型</span></div>
     <div class="bs"><b>${list.length}</b><span>当前显示</span></div>
     <div class="bs"><b>${canEdit?'可编辑':'只读'}</b><span>当前权限</span></div>`;
-  $('qList').innerHTML=list.length?list.map(q=>{
+  $('qList').innerHTML=list.length?list.map((q,qi)=>{
     let acts='';
     if(canEdit) acts+=`<button class="btn sm edit" data-id="${esc(q.id)}">编辑</button><button class="btn sm danger del" data-id="${esc(q.id)}">删除</button>`;
     if(t&&bankScope==='sys') acts+=`<button class="btn sm copyMine" data-id="${esc(q.id)}" title="复制到我的个人题库">＋ 加入我的题库</button>`;
     if(showOwner) acts+=`<button class="btn sm adopt" data-id="${esc(q.id)}" title="复制纳入系统题库">＋ 纳入系统</button>`;
     const subj=subjectOf(q);
     return `<tr>
+      <td><span class="idx-num">${qi+1}</span></td>
       <td><span class="pill subj ${subjectClass(subj)}">${subjectLabel(subj)}</span></td>
       <td><span class="pill">${esc(q.t)}</span></td>
       <td><span class="pill g">${esc(q.b)}</span></td>
@@ -3015,7 +3016,7 @@ function renderBank(){
       ${showOwner?`<td><span class="pill teacher">${esc((data.members.find(m=>m.account===q.owner)||{}).name||q.owner||'')}</span></td>`:''}
       <td><div class="row-actions">${acts||'<span class="tag">只读</span>'}</div></td>
     </tr>`;
-  }).join(''):`<tr><td colspan="${showOwner?7:6}" class="empty">${kw||ft||fb||fsub?'没有匹配的题目，请调整筛选条件':bankScope==='sys'?'系统题库暂无题目':'暂无教师题目，教师创建后将显示在这里'}</td></tr>`;
+  }).join(''):`<tr><td colspan="${showOwner?8:7}" class="empty">${kw||ft||fb||fsub?'没有匹配的题目，请调整筛选条件':bankScope==='sys'?'系统题库暂无题目':'暂无教师题目，教师创建后将显示在这里'}</td></tr>`;
   $('qCount').textContent=`显示 ${list.length} 题 / 共 ${data.bank.length} 题`;
   $('qList').querySelectorAll('.edit').forEach(b=>b.addEventListener('click',()=>editQuestion(b.dataset.id)));
   $('qList').querySelectorAll('.del').forEach(b=>b.addEventListener('click',()=>{
