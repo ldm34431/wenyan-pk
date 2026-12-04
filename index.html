@@ -1176,6 +1176,15 @@
               <div class="field"><label>每题倒计时（秒）</label><input id="cfgSec" type="number" min="3" max="60" placeholder="3 - 60" disabled></div>
               <div class="field"><label>出题题量</label><input id="cfgCount" type="number" min="1" placeholder="手动填写题量" disabled><span class="field-hint" id="cfgCountHint"></span></div>
             </div>
+            <div class="config-grid" style="margin-top:10px">
+              <div class="field" style="grid-column:1/-1"><label>出题方式</label>
+                <div class="mode-choices" id="cfgPickChoices">
+                  <label class="mode-choice"><input type="radio" name="cfgPick" value="auto" checked disabled><span class="mc-body"><b>自动</b><small>题量少于可选题目时随机出题，题量等于可选题目时固定出题</small></span></label>
+                  <label class="mode-choice"><input type="radio" name="cfgPick" value="random" disabled><span class="mc-body"><b>随机出题</b><small>每次从题库随机抽取，保证每个已选题型至少 1 道</small></span></label>
+                  <label class="mode-choice"><input type="radio" name="cfgPick" value="fixed" disabled><span class="mc-body"><b>固定出题</b><small>按题库顺序取前 N 题，保证每个已选题型至少 1 道</small></span></label>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1743,7 +1752,7 @@ const LESSONS={
 };
 const KEY='classroom_pk_data_v1';
 function hashPass(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0; return 'h'+h.toString(36); }
-const DEFAULT_CFG={blue:'蓝队',red:'红队',seconds:5,count:15,mode:'grab',theme:'matcha',loginOn:true,adminUser:'admin',adminPass:hashPass('123456'),adminPassPlain:'123456'};
+const DEFAULT_CFG={blue:'蓝队',red:'红队',seconds:5,count:15,mode:'grab',pick:'auto',theme:'matcha',loginOn:true,adminUser:'admin',adminPass:hashPass('123456'),adminPassPlain:'123456'};
 const SESSION_KEY='quke_pk_session';
 const ADMIN_KEY='quke_pk_admin';
 const ADMIN_ID_KEY='quke_pk_admin_id';
@@ -2166,6 +2175,35 @@ function pool(){
   return scopedBank().filter(q=>state.types.has(q.t)&&state.books.has(q.b)&&state.lessons.has(q.src));
 }
 function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+// 组题：按出题模式取题，并保证每个已选题型至少 1 道（题量足够时）
+function buildQueue(list,n,mode){
+  if(!list.length||n<1)return [];
+  const count=Math.min(n,list.length);
+  const types=[...state.types];
+  const byType=new Map(types.map(t=>[t,list.filter(q=>q.t===t)]));
+  const used=new Set(), picked=[];
+  // 每个已选题型先取 1 道，保证覆盖
+  types.forEach(t=>{
+    if(picked.length>=count)return;
+    const arr=byType.get(t)||[];
+    if(!arr.length)return;
+    const q=mode==='random'?shuffle(arr)[0]:arr[0];
+    picked.push(q); used.add(q);
+  });
+  // 剩余名额从其余题目中补足
+  const rest=list.filter(q=>!used.has(q));
+  const restArr=mode==='random'?shuffle(rest):rest;
+  restArr.forEach(q=>{ if(picked.length<count){ picked.push(q); used.add(q); } });
+  // 固定模式按题库顺序排列，随机模式保持抽取顺序
+  return mode==='fixed'?picked.sort((a,b)=>list.indexOf(a)-list.indexOf(b)):picked;
+}
+function pickQueue(){
+  const list=pool();
+  if(!list.length)return [];
+  const n=state.count, pick=(activeCfg().pick)||'auto';
+  const mode=pick==='auto'?(n<list.length?'random':'fixed'):pick;
+  return buildQueue(list,n,mode);
+}
 
 function typeCount(t){
   return scopedBank().filter(q=>q.t===t).length;
@@ -2439,8 +2477,7 @@ $('startBtn').addEventListener('click',()=>{
   if(state.planSaved!==true){ alert('请先在「设置方案」中保存方案。');return; }
   let list=pool();
   if(!list.length){ alert('当前筛选条件下没有题目，请放宽题型或册次范围。');return; }
-  list=shuffle(list);
-  state.queue=list.slice(0,Math.min(state.count,list.length));
+  state.queue=pickQueue();
   state.idx=0; state.score={blue:0,red:0}; state.pendingWrongs=[];
   $('totalNo').textContent=state.queue.length;
   show('battle'); render(); beep('start');
@@ -3816,6 +3853,8 @@ function fillCfg(){
   $('cfgCount').value=cfg.count;
   const mode=cfg.mode||'grab';
   document.querySelectorAll('input[name="cfgMode"]').forEach(r=>{ r.checked=r.value===mode; });
+  const pick=cfg.pick||'auto';
+  document.querySelectorAll('input[name="cfgPick"]').forEach(r=>{ r.checked=r.value===pick; });
   updateCountHint();
   $('cfgNote').textContent=t?'当前为你的个人比赛设置，仅对你账号生效，不受系统设置影响。':'系统全局设置，保存在本机浏览器中。阵营名称会同步到对战页与结算页。';
 }
@@ -3833,6 +3872,7 @@ function setCfgEditMode(on){
   cfgEditing=on;
   ['cfgBlue','cfgRed','cfgSec','cfgCount'].forEach(id=>{ $(id).disabled=!on; });
   document.querySelectorAll('input[name="cfgMode"]').forEach(r=>{ r.disabled=!on; });
+  document.querySelectorAll('input[name="cfgPick"]').forEach(r=>{ r.disabled=!on; });
   $('saveCfg').textContent=on?'保 存':'编 辑';
   const tip=$('cfgEditTip');
   tip.textContent=on?'编辑中，修改后请点击「保存」':'只读保护中，点击编辑可修改';
@@ -3852,7 +3892,8 @@ $('saveCfg').addEventListener('click',()=>{
   if(!Number.isInteger(cnt)||cnt<1){ alert('出题题量需为不小于 1 的整数');return; }
   if(cnt>pool().length){ alert(`出题题量不能超过当前可选题目数（${pool().length} 题）`);return; }
   const modeSel=document.querySelector('input[name="cfgMode"]:checked');
-  const vals={blue:$('cfgBlue').value.trim()||'蓝队',red:$('cfgRed').value.trim()||'红队',seconds:sec,count:cnt,mode:modeSel?modeSel.value:'grab'};
+  const pickSel=document.querySelector('input[name="cfgPick"]:checked');
+  const vals={blue:$('cfgBlue').value.trim()||'蓝队',red:$('cfgRed').value.trim()||'红队',seconds:sec,count:cnt,mode:modeSel?modeSel.value:'grab',pick:pickSel?pickSel.value:'auto'};
   const t=currentTeacher();
   if(t){ data.teacherCfg[t.account]={...vals}; }
   else{ data.config={...data.config,...vals}; }
