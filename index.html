@@ -539,6 +539,9 @@
   .dash-chart-grid { display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start; }
   .dash-chart-grid .dash-card { margin-bottom:0; }
   .chart-card { min-height:206px; }
+  #dashSubject .chart-card { min-height:0;padding:14px 16px; }
+  #dashSubject .chart-card:has(.donut-wrap),#dashSubject .chart-card:has(.rate-duel) { min-height:206px; }
+  #dashSubject .bar-chart { display:flex;flex-direction:column;justify-content:center;min-height:120px; }
   .chart-legend { display:flex;flex-direction:column;gap:6px;margin-top:8px; }
   .legend-item { display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted); }
   .legend-item b { margin-left:auto;color:var(--txt);font-variant-numeric:tabular-nums; }
@@ -564,6 +567,18 @@
   .gauge-center b { font-size:26px;font-family:ui-monospace,monospace;color:var(--brand); }
   .gauge-center span { font-size:11px;color:var(--muted); }
   .chart-footnote { text-align:center;font-size:10px;color:var(--muted);margin:2px 0 0; }
+  .rate-duel { display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 4px 6px; }
+  .rate-side { flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:5px; }
+  .rate-team { font-size:12px;font-weight:700;color:var(--muted); }
+  .rate-side b { font-size:28px;font-family:ui-monospace,monospace;line-height:1; }
+  .rate-side.blue b { color:var(--blue); }
+  .rate-side.red b { color:#e0674f; }
+  .rate-track { width:100%;height:7px;border-radius:6px;background:var(--line);overflow:hidden; }
+  .rate-track i { display:block;height:100%;width:0;border-radius:6px;transition:width .4s; }
+  .rate-side.blue .rate-track i { background:var(--blue); }
+  .rate-side.red .rate-track i { background:#e0674f; }
+  .rate-detail { font-size:10px;color:var(--muted); }
+  .rate-vs { font-size:12px;font-weight:800;font-style:italic;color:var(--muted);opacity:.6; }
   .bar-chart .bar-row { grid-template-columns:88px 1fr 34px; }
   .tech-stat { transition:transform .2s,box-shadow .2s,border-color .2s; }
   .tech-stat:hover { transform:translateY(-2px);border-color:rgba(94,224,176,.55);box-shadow:0 8px 24px rgba(18,80,70,.14); }
@@ -937,15 +952,23 @@
           </div>
         </div>
         <div class="dash-card tech-card chart-card">
-          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>蓝队胜率</h3><span class="tech-card-tag">WIN RATE</span></div>
-          <div class="gauge-wrap">
-            <svg class="gauge" viewBox="0 0 200 110">
-              <path class="gauge-track" d="M20 100 A80 80 0 0 1 180 100"></path>
-              <path class="gauge-fill" id="dGaugeFill" d="M20 100 A80 80 0 0 1 180 100"></path>
-            </svg>
-            <div class="gauge-center"><b id="dWinRate">0%</b><span id="dWinRateLabel">蓝队胜率</span></div>
+          <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>队伍胜率</h3><span class="tech-card-tag">WIN RATE</span></div>
+          <div class="rate-duel">
+            <div class="rate-side blue">
+              <span class="rate-team" id="dBlueRateTeam">蓝队</span>
+              <b id="dWinRate">0%</b>
+              <div class="rate-track"><i id="dBlueRateBar"></i></div>
+              <span class="rate-detail" id="dBlueRateDetail">胜 0 场</span>
+            </div>
+            <div class="rate-vs">VS</div>
+            <div class="rate-side red">
+              <span class="rate-team" id="dRedRateTeam">红队</span>
+              <b id="dRedWinRate">0%</b>
+              <div class="rate-track"><i id="dRedRateBar"></i></div>
+              <span class="rate-detail" id="dRedRateDetail">胜 0 场</span>
+            </div>
           </div>
-          <p class="chart-footnote">基于已分出胜负的对战场次计算</p>
+          <p class="chart-footnote">基于已分出胜负的对战场次计算，平局不计入</p>
         </div>
         <div class="dash-card tech-card chart-card" id="dTypeCard">
           <div class="tech-card-head"><h3><span class="tech-h3-bar"></span>题型分布</h3><span class="tech-card-tag">TYPE</span></div>
@@ -3423,9 +3446,16 @@ function renderDashboard(){
   $('dRedWin').textContent=red;
   $('dPlaysCenter').textContent=hist.length;
   const decided=blue+red; // 分出胜负的场次
-  const rate=decided?Math.round(blue/decided*100):0;
-  $('dWinRate').textContent=rate+'%';
-  $('dWinRateLabel').textContent=bn+'胜率';
+  const blueRate=decided?Math.round(blue/decided*100):0;
+  const redRate=decided?Math.round(red/decided*100):0;
+  $('dWinRate').textContent=blueRate+'%';
+  $('dRedWinRate').textContent=redRate+'%';
+  $('dBlueRateTeam').textContent=bn;
+  $('dRedRateTeam').textContent=rn;
+  $('dBlueRateDetail').textContent=`胜 ${blue} 场`;
+  $('dRedRateDetail').textContent=`胜 ${red} 场`;
+  $('dBlueRateBar').style.width=blueRate+'%';
+  $('dRedRateBar').style.width=redRate+'%';
   // 环形图：蓝胜/平局/红胜占比
   const C=2*Math.PI*48, total=hist.length||1;
   const segs=[['dDonutBlue',blue],['dDonutDraw',draw],['dDonutRed',red]];
@@ -3436,10 +3466,6 @@ function renderDashboard(){
     el.style.strokeDashoffset=`${-offset}`;
     offset+=len;
   });
-  // 仪表盘：蓝队胜率
-  const gaugeLen=Math.PI*80;
-  const gf=$('dGaugeFill');
-  gf.style.strokeDasharray=`${gaugeLen*rate/100} ${gaugeLen}`;
   // 册次/年级标签
   $('dBookTag').textContent=subCfg().grades?'年级维度':'教材维度';
 }
