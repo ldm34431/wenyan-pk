@@ -2732,7 +2732,9 @@ function finish(){
   $('rRedBar').style.width=`${r/Math.max(state.queue.length*10,10)*100}%`;
   if(b===r){ $('resultTitle').textContent='平 局'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题，双方各得 ${b} 分`; }
   else{ $('resultTitle').textContent=(b>r?bn:rn)+' 获 胜'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题 · ${bn} ${b} 分 · ${rn} ${r} 分`; }
-  show('result'); refreshSetup();
+  refreshSetup();
+  if(currentTeacher()){ renderWrongs(); show('wrongs'); setActiveNav('wrongs'); }
+  else show('result');
 }
 $('againBtn').addEventListener('click',()=>$('startBtn').click());
 $('resultBack').addEventListener('click',()=>{ refreshSetup(); show('setup'); });
