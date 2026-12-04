@@ -1273,6 +1273,7 @@
     </div>
     <div class="result-actions">
       <button class="chip on" id="againBtn">再战一局</button>
+      <button class="chip" id="resultWrongs">查看错题</button>
       <button class="chip" id="resultBack">返回首页</button>
     </div>
   </section>
@@ -2737,6 +2738,7 @@ function finish(){
   else show('result');
 }
 $('againBtn').addEventListener('click',()=>$('startBtn').click());
+$('resultWrongs').addEventListener('click',()=>{ renderWrongs(); show('wrongs'); });
 $('resultBack').addEventListener('click',()=>{ refreshSetup(); show('setup'); });
 
 let editingMember=null;
