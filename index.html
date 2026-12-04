@@ -1276,7 +1276,7 @@
           <div class="bank-hero-icon">▤</div>
           <div><h2 id="bankTitle">系统题库</h2><p id="bankSubtitle">系统共享题目，供所有账号出题使用</p></div>
         </div>
-        <div class="bank-actions" id="bankActions"><button class="btn" id="importQ">批量导入</button><button class="btn primary" id="addQ">+ 新增题目</button></div>
+        <div class="bank-actions" id="bankActions"><button class="btn" id="exportQ">批量导出</button><button class="btn" id="importQ">批量导入</button><button class="btn primary" id="addQ">+ 新增题目</button></div>
       </div>
       <div class="bank-stats" id="bankStats"></div>
       <form id="qForm" class="form-card tech-form hidden">
@@ -3450,7 +3450,7 @@ ALL_TYPES.forEach(t=>{
   [ $('fBook'), $('filterBook') ].forEach(sel=>{ const o=document.createElement('option');o.value=b;o.textContent=b;sel.appendChild(o); });
 });
 
-let bankScope='sys', bankOwner=null;
+let bankScope='sys', bankOwner=null, bankCurrentList=[];
 function isSystemQ(q){ return !q.owner; }
 // 按当前学科联动题型与册次/年级下拉（全部学科时显示全量）
 function syncBankFilters(subj){
@@ -3483,6 +3483,7 @@ function renderBank(){
     (!ft||q.t===ft)&&(!fb||q.b===fb)&&
     (!kw||[q.q,q.src,q.n,...(q.o||[])].join(' ').toLowerCase().includes(kw))
   );
+  bankCurrentList=list; // 供批量导出使用（当前筛选结果）
   const canEdit=bankScope==='teacher'||!t;
   const showOwner=!t&&bankScope==='teacher';
   $('qOwnerTh').classList.toggle('hidden',!showOwner);
@@ -3628,6 +3629,20 @@ $('importFile').addEventListener('change',e=>{
 });
 $('clearPasteBtn').addEventListener('click',()=>{ $('importPaste').value=''; refreshImportStatus(); });
 $('importPaste').addEventListener('input',refreshImportStatus);
+// 批量导出：导出当前筛选结果与导入模板同格式，便于重新导入
+$('exportQ').addEventListener('click',()=>{
+  const list=bankCurrentList;
+  if(!list||!list.length){ toast('当前筛选条件下没有题目');return; }
+  const cell=s=>`<td>${esc(String(s==null?'':s))}</td>`;
+  const rows=list.map(q=>`<tr>${[q.t,q.b,q.src,q.q,...(q.o||[]),'ABCD'[q.a]||'A',q.n||''].map(cell).join('')}</tr>`).join('');
+  const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">'
+    +'<tr>'+IMPORT_COLS.map(c=>`<th>${c}</th>`).join('')+'</tr>'+rows+'</table></body></html>';
+  const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`${bankScope==='sys'?'系统题库':'教师题库'}_${list.length}题.xls`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast(`已导出 ${list.length} 道题目`);
+});
 let pendingImportList=null;
 $('importStart').addEventListener('click',()=>{
   const list=parseImport($('importPaste').value);
