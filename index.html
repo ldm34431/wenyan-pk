@@ -2118,7 +2118,7 @@ const state={
   subject:'chinese', // chinese=语文PK, english=英语PK
   types:new Set(), books:new Set([BOOKS[0]]), lessons:new Set(), count:15, bankScope:'sys',
   confirmed:{bank:false,types:false,books:false,lessons:false,seconds:false,count:false}, planSaved:false,
-  queue:[],idx:0,score:{blue:0,red:0},
+  queue:[],idx:0,score:{blue:0,red:0},pendingWrongs:[],
   answered:false,remaining:5,timer:null,paused:false,sound:true,
   mode:'grab',            // grab=队伍抢答，each=各自答题
   opts:[],                // 当前题选项（洗牌后）
@@ -2441,7 +2441,7 @@ $('startBtn').addEventListener('click',()=>{
   if(!list.length){ alert('当前筛选条件下没有题目，请放宽题型或册次范围。');return; }
   list=shuffle(list);
   state.queue=list.slice(0,Math.min(state.count,list.length));
-  state.idx=0; state.score={blue:0,red:0};
+  state.idx=0; state.score={blue:0,red:0}; state.pendingWrongs=[];
   $('totalNo').textContent=state.queue.length;
   show('battle'); render(); beep('start');
 });
@@ -2624,26 +2624,19 @@ function reveal(team){
       beep('timeout');
     }
   }
-  // 记录错题：本题作答但答错的队伍
+  // 暂存错题：本题作答但答错的队伍，比赛完成后再归入错题记录
   ['blue','red'].forEach(t=>{
     const pick=state.picks[t];
     if(pick&&!pick.right){
-      if(!Array.isArray(data.wrongs)) data.wrongs=[];
-      const owner=currentTeacher(), now=Date.now();
-      data.wrongs.unshift({
-        id:'w'+now+Math.random().toString(36).slice(2,6),
-        time:new Date(now).toLocaleString('zh-CN'),
-        account:owner?owner.account:'',
+      state.pendingWrongs.push({
         team:teamName(t),
         qid:q.id||'',
         q:String(q.q||'').replace(/<[^>]+>/g,''),
         answer:q.o&&q.a!=null?(q.o[q.a]||''):'',
         note:q.n||'', src:q.src||'', type:q.t||'', subject:subjectOf(q)
       });
-      if(data.wrongs.length>500) data.wrongs.length=500;
     }
   });
-  saveData();
   $('secNum').textContent=Math.max(state.remaining,0);
   updateScore();
   state.timer=setTimeout(next,2600);
@@ -2660,7 +2653,7 @@ $('pauseBtn').addEventListener('click',()=>{
   $('qfeedback').innerHTML=state.paused?'<span class="ok">已暂停</span>':'';
 });
 $('nextBtn').addEventListener('click',next);
-$('restartBtn').addEventListener('click',()=>{ state.score={blue:0,red:0};state.idx=0;render(); });
+$('restartBtn').addEventListener('click',()=>{ state.score={blue:0,red:0};state.idx=0;state.pendingWrongs=[];render(); });
 $('finishBtn').addEventListener('click',finish);
 $('soundBtn').addEventListener('click',()=>{
   state.sound=!state.sound;
@@ -2683,6 +2676,19 @@ function finish(){
   data.history.unshift({time:new Date().toLocaleString('zh-CN'),blue:b,red:r,total:state.queue.length,done:done,
     winner:b===r?'平局':(b>r?bn:rn),owner:owner?owner.account:'',subject:state.subject});
   if(data.history.length>100) data.history.length=100;
+  // 比赛完成：将暂存的错题统一归入错题记录
+  if(state.pendingWrongs&&state.pendingWrongs.length){
+    if(!Array.isArray(data.wrongs)) data.wrongs=[];
+    const now=Date.now();
+    state.pendingWrongs.forEach((w,i)=>data.wrongs.unshift({
+      id:'w'+now+'_'+i+Math.random().toString(36).slice(2,6),
+      time:new Date(now).toLocaleString('zh-CN'),
+      account:owner?owner.account:'',
+      ...w
+    }));
+    if(data.wrongs.length>500) data.wrongs.length=500;
+    state.pendingWrongs=[];
+  }
   saveData();
   $('rBlue').textContent=b; $('rRed').textContent=r;
   $('rBlueBar').style.width=`${b/Math.max(state.queue.length*10,10)*100}%`;
