@@ -1435,6 +1435,19 @@
     <div class="modal-foot"><button class="btn" type="button" id="importCancel">取消</button><button class="btn primary" type="button" id="importStart">开始导入</button></div>
   </div>
 </div>
+<div id="exportFilterMask" class="modal-mask hidden">
+  <div class="modal-box" style="max-width:440px">
+    <h2>筛选导出题目</h2>
+    <p class="modal-desc">设置筛选条件，仅导出符合条件的题目。留空表示不限。</p>
+    <div class="grid2">
+      <div class="field"><label>学科</label><select id="exSubject"><option value="">全部学科</option></select></div>
+      <div class="field"><label>题型</label><select id="exType"><option value="">全部题型</option></select></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>册次 / 年级</label><select id="exBook"><option value="">全部册次/年级</option></select></div>
+    <div class="import-status" id="exportFilterStatus" style="margin-top:12px">等待筛选。</div>
+    <div class="modal-foot"><button class="btn" type="button" id="exportFilterCancel">取消</button><button class="btn primary" type="button" id="exportFilterOk">导出</button></div>
+  </div>
+</div>
 <div id="importConfirmMask" class="modal-mask hidden">
   <div class="modal-box" style="max-width:440px">
     <h2>确认导入方式</h2>
@@ -3441,6 +3454,7 @@ Object.values(SUBJECTS).forEach(s=>{
   const o3=document.createElement('option'); o3.value=s.id; o3.textContent=s.name; $('wrongSubjectFilter').appendChild(o3);
   const o4=document.createElement('option'); o4.value=s.id; o4.textContent=s.name; $('filterSubject').appendChild(o4);
   const o5=document.createElement('option'); o5.value=s.id; o5.textContent=s.name; $('safSubject').appendChild(o5);
+  const o6=document.createElement('option'); o6.value=s.id; o6.textContent=s.name; $('exSubject').appendChild(o6);
   PAGE_TITLES[s.nav]=s.name+'PK';
 });
 ALL_TYPES.forEach(t=>{
@@ -3630,9 +3644,32 @@ $('importFile').addEventListener('change',e=>{
 $('clearPasteBtn').addEventListener('click',()=>{ $('importPaste').value=''; refreshImportStatus(); });
 $('importPaste').addEventListener('input',refreshImportStatus);
 // 批量导出：导出当前筛选结果与导入模板同格式，便于重新导入
+// 导出筛选框：学科联动题型/册次，独立于页面顶部筛选器
+function syncExportFilters(){
+  const subj=$('exSubject').value, cfg=subj?SUBJECTS[subj]:null;
+  const types=cfg?cfg.topics.flatMap(t=>t.types):ALL_TYPES;
+  const books=cfg?(cfg.grades||BOOKS):[...BOOKS,...GRADES];
+  const fill=(sel,allLabel,vals)=>{ sel.innerHTML=`<option value="">${allLabel}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(''); };
+  fill($('exType'),'全部题型',types);
+  fill($('exBook'),cfg&&cfg.grades?'全部年级':'全部册次',books);
+}
+$('exSubject').addEventListener('change',syncExportFilters);
+function refreshExportStatus(){
+  const subj=$('exSubject').value, type=$('exType').value, book=$('exBook').value;
+  const n=bankCurrentList.filter(q=>(!subj||subjectOf(q)===subj)&&(!type||q.t===type)&&(!book||q.b===book)).length;
+  $('exportFilterStatus').textContent=`符合条件的题目：${n} 道。`;
+}
+['exType','exBook'].forEach(id=>$(id).addEventListener('change',refreshExportStatus));
 $('exportQ').addEventListener('click',()=>{
-  const list=bankCurrentList;
-  if(!list||!list.length){ toast('当前筛选条件下没有题目');return; }
+  if(!bankCurrentList||!bankCurrentList.length){ toast('当前题库没有题目');return; }
+  $('exSubject').value=''; syncExportFilters(); refreshExportStatus();
+  $('exportFilterMask').classList.remove('hidden');
+});
+$('exportFilterCancel').addEventListener('click',()=>$('exportFilterMask').classList.add('hidden'));
+$('exportFilterOk').addEventListener('click',()=>{
+  const subj=$('exSubject').value, type=$('exType').value, book=$('exBook').value;
+  const list=bankCurrentList.filter(q=>(!subj||subjectOf(q)===subj)&&(!type||q.t===type)&&(!book||q.b===book));
+  if(!list.length){ toast('没有符合筛选条件的题目');return; }
   const cell=s=>`<td>${esc(String(s==null?'':s))}</td>`;
   const rows=list.map(q=>`<tr>${[q.t,q.b,q.src,q.q,...(q.o||[]),'ABCD'[q.a]||'A',q.n||''].map(cell).join('')}</tr>`).join('');
   const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">'
@@ -3641,6 +3678,7 @@ $('exportQ').addEventListener('click',()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download=`${bankScope==='sys'?'系统题库':'教师题库'}_${list.length}题.xls`; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  $('exportFilterMask').classList.add('hidden');
   toast(`已导出 ${list.length} 道题目`);
 });
 let pendingImportList=null;
