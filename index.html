@@ -3440,12 +3440,26 @@ ALL_TYPES.forEach(t=>{
 
 let bankScope='sys', bankOwner=null;
 function isSystemQ(q){ return !q.owner; }
+// 按当前学科联动题型与册次/年级下拉（全部学科时显示全量）
+function syncBankFilters(subj){
+  const cfg=subj?SUBJECTS[subj]:null;
+  const types=cfg?cfg.topics.flatMap(t=>t.types):ALL_TYPES;
+  const books=cfg?(cfg.grades||BOOKS):[...BOOKS,...GRADES];
+  const fill=(sel,allLabel,vals)=>{
+    const cur=sel.value;
+    sel.innerHTML=`<option value="">${allLabel}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    sel.value=vals.includes(cur)?cur:''; // 原选择不在新学科范围内则重置为全部
+  };
+  fill($('filterType'),'全部题型',types);
+  fill($('filterBook'),cfg&&cfg.grades?'全部年级':'全部册次',books);
+}
 function renderBank(){
   const kw=$('qSearch').value.trim().toLowerCase();
   const t=currentTeacher(), as=adminSubject(), ss=scopeSubject();
   // 学科管理员/教师：锁定学科筛选为自己的学科
   if(ss){ $('filterSubject').value=ss; $('filterSubject').disabled=true; }
   else{ $('filterSubject').disabled=false; }
+  syncBankFilters($('filterSubject').value);
   const ft=$('filterType').value, fb=$('filterBook').value, fsub=$('filterSubject').value;
   const subAccs=as?subjectTeacherAccounts(as):null;
   const list=data.bank.filter(q=>
