@@ -2736,8 +2736,7 @@ function finish(){
   if(b===r){ $('resultTitle').textContent='平 局'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题，双方各得 ${b} 分`; }
   else{ $('resultTitle').textContent=(b>r?bn:rn)+' 获 胜'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题 · ${bn} ${b} 分 · ${rn} ${r} 分`; }
   refreshSetup();
-  if(currentTeacher()){ renderWrongs(); show('wrongs'); setActiveNav('wrongs'); }
-  else show('result');
+  show('result');
 }
 $('againBtn').addEventListener('click',()=>$('startBtn').click());
 $('resultWrongs').addEventListener('click',()=>{ renderWrongs(); show('wrongs'); });
