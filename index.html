@@ -2083,7 +2083,7 @@ function restoreView(){
   else if(s.view==='members'){ renderMembers(); show('members'); }
   else if(s.view==='setup'){
     const ts=teacherSubject(currentTeacher()); if(ts) switchSubject(ts);
-    refreshSetup(); show('setup');
+    restorePlan(); refreshSetup(); show('setup');
   }
   else if(s.view==='admin'){
     bankScope=s.bankScope||'sys'; bankOwner=s.bankOwner||null;
@@ -2466,6 +2466,39 @@ $('sideThemes').addEventListener('click',e=>{
   applyTheme(data.config.theme); saveData();
 });
 
+// 比赛方案持久化：按账号分别保存，刷新/重开后默认沿用上一轮方案
+const PLAN_KEY_PREFIX='quke_pk_plan_';
+function planAccountKey(){
+  const t=currentTeacher(), a=currentAdmin();
+  return PLAN_KEY_PREFIX+(t?('t_'+t.account):(a?('a_'+a.account):'sys'));
+}
+function savePlanState(){
+  try{
+    localStorage.setItem(planAccountKey(),JSON.stringify({
+      subject:state.subject, types:[...state.types], books:[...state.books], lessons:[...state.lessons],
+      count:state.count, bankScope:state.bankScope, bankOwner:state.bankOwner,
+      confirmed:state.confirmed, planSaved:state.planSaved
+    }));
+  }catch(e){}
+}
+function restorePlan(){
+  let s=null;
+  try{ s=JSON.parse(localStorage.getItem(planAccountKey())||'null'); }catch(e){}
+  if(!s)return false;
+  // 学科须与当前一致（教师登录会自动切到其绑定学科），否则不恢复
+  if(s.subject!==state.subject)return false;
+  const valid=Array.isArray(s.types)&&Array.isArray(s.books)&&Array.isArray(s.lessons)&&s.confirmed;
+  if(!valid)return false;
+  state.types=new Set(s.types); state.books=new Set(s.books); state.lessons=new Set(s.lessons);
+  state.count=Number(s.count)>0?Number(s.count):state.count;
+  state.bankScope=s.bankScope||'sys'; state.bankOwner=s.bankOwner||null;
+  state.confirmed={...state.confirmed,...s.confirmed};
+  state.planSaved=!!s.planSaved;
+  // 同步 UI：题型/册次/课文 chips 选中态
+  document.querySelectorAll('#pane-type .chip[data-value]').forEach(c=>c.classList.toggle('on',state.types.has(c.dataset.value)));
+  syncBookChips(); syncLessons(); refreshSetup();
+  return true;
+}
 $('savePlan').addEventListener('click',()=>{
   if(state.planSaved){
     state.planSaved=false; renderPlan(); toast('已解锁，可修改设置方案'); return;
@@ -2474,7 +2507,7 @@ $('savePlan').addEventListener('click',()=>{
   if(hasErr){ alert('存在未通过的设置项，请先完成所有设置项的检查。');return; }
   const all=CONFIRM_KEYS.every(k=>state.confirmed[k]);
   if(!all){ alert('设置尚未完善，请先完成所有确认项。');return; }
-  state.planSaved=true; renderPlan(); toast('设置方案已保存并锁定');
+  state.planSaved=true; savePlanState(); renderPlan(); toast('设置方案已保存并锁定');
 });
 $('startBtn').addEventListener('click',()=>{
   if(state.planSaved!==true){ alert('请先在「设置方案」中保存方案。');return; }
@@ -3065,7 +3098,7 @@ $('loginForm').addEventListener('submit',e=>{
     if(nav==='dashboard'){ renderDashboard(); show('dashboard'); }
     else if(nav==='home'||nav==='english'||SUBJECTS&&Object.values(SUBJECTS).some(s=>s.nav===nav)){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
-      if(s){ switchSubject(s.id); refreshSetup(); show('setup'); } else { renderDashboard(); show('dashboard'); }
+      if(s){ switchSubject(s.id); restorePlan(); refreshSetup(); show('setup'); } else { renderDashboard(); show('dashboard'); }
     }
     else if(nav==='bank'){ renderBank(); openAdmin('bank'); show('admin'); }
     else if(nav==='members'||nav==='sysMember'){ renderMembers(); show('members'); }
@@ -3078,7 +3111,7 @@ $('loginForm').addEventListener('submit',e=>{
   else {
     const t=currentTeacher(), ts=teacherSubject(t);
     if(ts) switchSubject(ts);
-    refreshSetup(); show('setup');
+    restorePlan(); refreshSetup(); show('setup');
     if(t&&!isAccountDisabled(t)){
       const left=daysLeft(t);
       if(left!==null&&left>0&&left<10) setTimeout(()=>toast(`您的会员仅剩 ${left} 天，请联系管理员续费`),600);
@@ -4046,7 +4079,7 @@ else if(!restoreView()){
   if(isAdmin()){ renderDashboard(); show('dashboard'); }
   else {
     const ts=teacherSubject(currentTeacher()); if(ts) switchSubject(ts);
-    refreshSetup(); show('setup');
+    restorePlan(); refreshSetup(); show('setup');
   }
 }
 </script>
