@@ -2651,7 +2651,7 @@ function render(){
     const box=$(id); box.innerHTML='';
     opts.forEach((o,i)=>{
       const btn=document.createElement('button'); btn.className='opt';
-      btn.innerHTML=`<span class="key">${'ABCD'[i]}</span><span>${esc(o.text)}</span>`;
+      btn.innerHTML=`<span class="key">${'ABCD'[i]}</span>`;
       btn.addEventListener('click',()=>answer(id.startsWith('blue')?'blue':'red',o.right,opts,btn));
       box.appendChild(btn);
     });
