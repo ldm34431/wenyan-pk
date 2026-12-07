@@ -2688,12 +2688,10 @@ function setStatePill(team,text,cls){
   const el=$(team==='blue'?'blueState':'redState');
   el.textContent=text; el.className='state-pill'+(cls?' '+cls:'');
 }
-function lockTeamOpts(team,markRight){
+function lockTeamOpts(team){
   const box=teamBox(team); if(!box)return;
-  [...box.children].forEach((btn,i)=>{
-    btn.disabled=true;
-    if(state.opts[i]&&state.opts[i].right) btn.classList.add('correct');
-  });
+  // 只锁定该队按钮，不高亮正确答案，避免泄露给尚未作答的另一队
+  [...box.children].forEach(btn=>{ btn.disabled=true; });
 }
 function answer(team,right,opts,btn){
   if(state.answered||state.paused||state.picks[team])return;
@@ -2725,7 +2723,8 @@ function answerEach(team,right,opts,btn){
   const other=team==='blue'?'red':'blue';
   state.picks[team]={right,btn};
   btn.disabled=true;
-  if(right) btn.classList.add('correct'); else btn.classList.add('wrong');
+  // 不立即高亮正确项，避免另一队补答期内看到答案；仅记录对错，结算时统一凸显
+  if(!right) btn.classList.add('wrong');
   setStatePill(team,right?'回答正确 ✓':'已作答',right?'win':'');
   if(state.picks[other]){ reveal(null); return; } // 两队都答齐
   // 先答方作答 → 给对方 3 秒补答
