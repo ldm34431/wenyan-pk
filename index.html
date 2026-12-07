@@ -154,6 +154,40 @@
   .ctrl:hover { border-color:var(--blue);color:var(--blue-lt); }
   .ctrl.danger { background:linear-gradient(135deg,#e13b33,#b3211c);border-color:#ff6a60;color:#fff;font-weight:700; }
   .ctrl.danger:hover { background:linear-gradient(135deg,#f04a41,#c92821); }
+  /* 大屏示意图风格：三栏布局 */
+  #battle { background:radial-gradient(ellipse at 50% 0%,#1b2740 0%,#0d1424 55%,#080d18 100%);border-radius:14px;padding:16px 20px; }
+  #battle .brand { color:#8fd0ff;letter-spacing:2px; }
+  #battle .counter { color:#cfe0f5; }
+  #battle .counter b { color:#fff; }
+  #battle .ghost { background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#cfe0f5; }
+  #battle .team-score { background:rgba(255,255,255,.05);border-width:2px; }
+  #battle .team-score.blue { border-color:#4c8dff;box-shadow:0 0 22px rgba(76,141,255,.18); }
+  #battle .team-score.red { border-color:#f2453d;box-shadow:0 0 22px rgba(242,69,61,.18); }
+  #battle .tscore { color:#fff;font-size:30px; }
+  #battle .bar { background:rgba(255,255,255,.12);height:10px; }
+  .battle-stage { display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2.6fr) minmax(150px,1fr);gap:14px;margin-top:14px;align-items:stretch; }
+  .battle-stage .zone { display:flex;flex-direction:column;padding:14px;background:rgba(255,255,255,.04);border-width:2px; }
+  .battle-stage .zone.blue { border-color:#4c8dff;box-shadow:inset 0 0 28px rgba(76,141,255,.1); }
+  .battle-stage .zone.red { border-color:#f2453d;box-shadow:inset 0 0 28px rgba(242,69,61,.1); }
+  .battle-stage .zone-name { justify-content:center;font-size:16px;letter-spacing:1px; }
+  .battle-stage .zone-head { margin-bottom:12px; }
+  .battle-stage .zone .opts { display:flex;flex-direction:column;gap:10px;flex:1; }
+  .battle-stage .zone .opt { justify-content:center;padding:14px 10px;font-size:15px;min-height:52px;border-width:2px; }
+  .battle-stage .zone .opt .key { width:30px;height:30px;font-size:15px; }
+  .stage-center { display:flex;flex-direction:column;gap:12px;min-width:0; }
+  .stage-center .qpanel { margin-top:0;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);padding:16px 18px; }
+  .stage-center .qtext { font-size:clamp(18px,2.2vw,26px);font-weight:600;color:#fff; }
+  .stage-center .qfeedback { font-size:13px; }
+  .show-opts { display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;flex:1; }
+  .show-opt { display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:12px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.16);color:#eaf2ff;font-size:17px;font-weight:600;min-height:76px;box-shadow:0 2px 12px rgba(0,0,0,.25);transition:.2s; }
+  .show-opt .key { flex:0 0 34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:17px;border:1px solid rgba(255,255,255,.25); }
+  .show-opt.correct { border-color:#4eaf6a;background:rgba(78,175,106,.22);box-shadow:0 0 20px rgba(78,175,106,.3); }
+  .show-opt.correct .key { background:rgba(78,175,106,.5);border-color:rgba(78,175,106,.7); }
+  .show-opt.wrong { border-color:#f2453d;background:rgba(242,69,61,.2);box-shadow:0 0 20px rgba(242,69,61,.25); }
+  .show-opt.wrong .key { background:rgba(242,69,61,.45);border-color:rgba(242,69,61,.6); }
+  #battle .controls { margin-top:14px; }
+  #battle .ctrl { background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);color:#eaf2ff;font-size:13px;padding:11px; }
+  #battle .ctrl:hover { border-color:#4c8dff;color:#8fd0ff; }
 
   .hidden { display:none!important; }
   .panel-title { text-align:center;margin:8px 0 22px;font-size:26px;letter-spacing:4px;color:var(--txt); }
@@ -1256,25 +1290,28 @@
       <div class="vs">VS</div>
       <div class="team-score red"><div class="bar"><i id="redBar"></i></div><span class="tscore" id="redScore">0</span><span class="tname" id="rName">红队</span></div>
     </div>
-    <div class="qpanel">
-      <div class="timer">
-        <svg viewBox="0 0 60 60"><circle class="track" cx="30" cy="30" r="26"></circle><circle class="prog" id="timerRing" cx="30" cy="30" r="26"></circle></svg>
-        <div class="timer-num"><b id="secNum">5</b><small>秒</small></div>
-      </div>
-      <div class="qbody">
-        <div class="tags">
-          <span class="tag no" id="tagNo">第 1 题</span>
-          <span class="tag mode" id="modeTag">🔥 队伍抢答</span>
-          <span class="tag" id="tagSrc"></span>
-        </div>
-        <div class="qtext" id="qtext"></div>
-        <div class="qfeedback" id="qfeedback"></div>
-      </div>
-    </div>
-    <div class="zones">
+    <div class="battle-stage">
       <div class="zone blue">
         <div class="zone-head"><span class="zone-name"><i class="dot"></i><span id="bzName">蓝队</span> · <span id="bzZoneLabel">抢答区</span></span><span class="state-pill" id="blueState">等待抢答</span></div>
         <div class="opts" id="blueOpts"></div>
+      </div>
+      <div class="stage-center">
+        <div class="qpanel">
+          <div class="timer">
+            <svg viewBox="0 0 60 60"><circle class="track" cx="30" cy="30" r="26"></circle><circle class="prog" id="timerRing" cx="30" cy="30" r="26"></circle></svg>
+            <div class="timer-num"><b id="secNum">5</b><small>秒</small></div>
+          </div>
+          <div class="qbody">
+            <div class="tags">
+              <span class="tag no" id="tagNo">第 1 题</span>
+              <span class="tag mode" id="modeTag">🔥 队伍抢答</span>
+              <span class="tag" id="tagSrc"></span>
+            </div>
+            <div class="qtext" id="qtext"></div>
+            <div class="qfeedback" id="qfeedback"></div>
+          </div>
+        </div>
+        <div class="show-opts" id="showOpts"></div>
       </div>
       <div class="zone red">
         <div class="zone-head"><span class="zone-name"><i class="dot"></i><span id="rzName">红队</span> · <span id="rzZoneLabel">抢答区</span></span><span class="state-pill" id="redState">等待抢答</span></div>
@@ -2619,6 +2656,13 @@ function render(){
       box.appendChild(btn);
     });
   });
+  // 中间大屏展示卡（只读，不参与作答）
+  const show=$('showOpts'); show.innerHTML='';
+  opts.forEach((o,i)=>{
+    const card=document.createElement('div'); card.className='show-opt';
+    card.innerHTML=`<span class="key">${'ABCD'[i]}</span><span>${esc(o.text)}</span>`;
+    show.appendChild(card);
+  });
   updateScore(); setRing(state.remaining);
   $('secNum').textContent=state.remaining;
   state.timer=setInterval(tick,1000);
@@ -2702,6 +2746,8 @@ function reveal(team){
     const box=teamBox(t);
     [...box.children].forEach((btn,i)=>{ btn.disabled=true; if(state.opts[i]&&state.opts[i].right) btn.classList.add('correct'); });
   });
+  // 中间展示卡同步高亮正确答案
+  [...$('showOpts').children].forEach((card,i)=>{ if(state.opts[i]&&state.opts[i].right) card.classList.add('correct'); });
   // 结算计分：每个作答且正确的队 +10
   let scoreText=[];
   ['blue','red'].forEach(t=>{
