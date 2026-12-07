@@ -172,7 +172,7 @@
   .battle-stage .zone-name { justify-content:center;font-size:16px;letter-spacing:1px; }
   .battle-stage .zone-head { margin-bottom:12px; }
   .battle-stage .zone .opts { display:flex;flex-direction:column;gap:10px;flex:1; }
-  .battle-stage .zone .opt { justify-content:center;padding:14px 10px;font-size:15px;min-height:52px;border-width:2px; }
+  .battle-stage .zone .opt { justify-content:flex-start;padding:12px 10px;font-size:14px;min-height:52px;border-width:2px; }
   .battle-stage .zone .opt .key { width:30px;height:30px;font-size:15px; }
   .stage-center { display:flex;flex-direction:column;gap:12px;min-width:0; }
   .stage-center .qpanel { margin-top:0;background:var(--card);border-color:var(--line);padding:16px 18px; }
@@ -2651,7 +2651,7 @@ function render(){
     const box=$(id); box.innerHTML='';
     opts.forEach((o,i)=>{
       const btn=document.createElement('button'); btn.className='opt';
-      btn.innerHTML=`<span class="key">${'ABCD'[i]}</span>`;
+      btn.innerHTML=`<span class="key">${'ABCD'[i]}</span><span>${esc(o.text)}</span>`;
       btn.addEventListener('click',()=>answer(id.startsWith('blue')?'blue':'red',o.right,opts,btn));
       box.appendChild(btn);
     });
