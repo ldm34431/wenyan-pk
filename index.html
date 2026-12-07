@@ -1787,6 +1787,9 @@ const DEFAULT_BANK = [
 
 const TYPES=['诗句默写','实词注释','古今异义','通假字','词类活用','特殊句式','虚词注释','文言翻译','字音字形','成语注释','语病修改','文学常识'];
 const BOOKS=['必修上','必修下','选必上','选必中','选必下','总复习'];
+// 题库中册次全称 → 系统简称，保证全称题目能被简称册次筛出
+const BOOK_ALIAS={'必修上册':'必修上','必修下册':'必修下','选择性必修上册':'选必上','选择性必修中册':'选必中','选择性必修下册':'选必下'};
+function normBook(b){ return BOOK_ALIAS[b]||b; }
 const EN_TYPES=['单词英译中'];
 const GRADES=['三年级','四年级','五年级','六年级','初一','初二','初三','高一','高二','高三'];
 const EN_GRADES=GRADES;
@@ -2240,11 +2243,11 @@ function scopedBank(){
 function bankTotal(){ return scopedBank().length; }
 function availableLessons(){
   const scoped=scopedBank(), out=[];
-  scoped.forEach(q=>{ if(state.books.has(q.b)&&q.src&&!out.includes(q.src))out.push(q.src); });
+  scoped.forEach(q=>{ if(state.books.has(normBook(q.b))&&q.src&&!out.includes(q.src))out.push(q.src); });
   return out;
 }
 function pool(){
-  return scopedBank().filter(q=>state.types.has(q.t)&&state.books.has(q.b)&&state.lessons.has(q.src));
+  return scopedBank().filter(q=>state.types.has(q.t)&&state.books.has(normBook(q.b))&&state.lessons.has(q.src));
 }
 function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
 // 组题：按出题模式取题，并保证每个已选题型至少 1 道（题量足够时）
@@ -2496,7 +2499,7 @@ $('pane-book').addEventListener('click',e=>{
 // 该课文在当前题库+册次范围内，是否至少有一道已选题型的题目
 function lessonHasType(l){
   if(!state.types.size)return true;
-  return scopedBank().some(q=>q.src===l&&state.books.has(q.b)&&state.types.has(q.t));
+  return scopedBank().some(q=>q.src===l&&state.books.has(normBook(q.b))&&state.types.has(q.t));
 }
 function unitRowId(){ return isGradeSubject()?'enUnitRow':'lessonRow'; }
 function allUnitLabel(){ return subCfg().allUnit; }
@@ -3664,7 +3667,7 @@ function renderBank(){
     (!subAccs||bankScope!=='teacher'||(q.owner&&subAccs.has(q.owner)))&&
     (!ss||subjectOf(q)===ss)&&
     (!fsub||subjectOf(q)===fsub)&&
-    (!ft||q.t===ft)&&(!fb||q.b===fb)&&
+    (!ft||q.t===ft)&&(!fb||normBook(q.b)===fb)&&
     (!kw||[q.q,q.src,q.n,...(q.o||[])].join(' ').toLowerCase().includes(kw))
   );
   bankCurrentList=list; // 供批量导出使用（当前筛选结果）
@@ -3826,7 +3829,7 @@ function syncExportFilters(){
 $('exSubject').addEventListener('change',syncExportFilters);
 function refreshExportStatus(){
   const subj=$('exSubject').value, type=$('exType').value, book=$('exBook').value;
-  const n=bankCurrentList.filter(q=>(!subj||subjectOf(q)===subj)&&(!type||q.t===type)&&(!book||q.b===book)).length;
+  const n=bankCurrentList.filter(q=>(!subj||subjectOf(q)===subj)&&(!type||q.t===type)&&(!book||normBook(q.b)===book)).length;
   $('exportFilterStatus').textContent=`符合条件的题目：${n} 道。`;
 }
 ['exType','exBook'].forEach(id=>$(id).addEventListener('change',refreshExportStatus));
@@ -3838,7 +3841,7 @@ $('exportQ').addEventListener('click',()=>{
 $('exportFilterCancel').addEventListener('click',()=>$('exportFilterMask').classList.add('hidden'));
 $('exportFilterOk').addEventListener('click',()=>{
   const subj=$('exSubject').value, type=$('exType').value, book=$('exBook').value;
-  const list=bankCurrentList.filter(q=>(!subj||subjectOf(q)===subj)&&(!type||q.t===type)&&(!book||q.b===book));
+  const list=bankCurrentList.filter(q=>(!subj||subjectOf(q)===subj)&&(!type||q.t===type)&&(!book||normBook(q.b)===book));
   if(!list.length){ toast('没有符合筛选条件的题目');return; }
   const cell=s=>`<td>${esc(String(s==null?'':s))}</td>`;
   const rows=list.map(q=>`<tr>${[q.t,q.b,q.src,q.q,...(q.o||[]),'ABCD'[q.a]||'A',q.n||''].map(cell).join('')}</tr>`).join('');
