@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>趣课PK系统</title>
-<script src="data.js"></script>
+<script>document.write('<script src="data.js?v='+Date.now()+'"><\/script>');</script>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
   :root {
@@ -4112,7 +4112,15 @@ $('clearHistory').addEventListener('click',()=>{
 });
 
 applyCfg(); renderTopics(); syncLessons(); syncBookChips(); updateAccount(); updateTypeCounts(); updateNavByRole(); checkBlock(); renderAdBanners();
-if(!isLoggedIn()){ document.querySelector('.login-card p').textContent='请输入管理员账号与密码'; $('loginMask').classList.remove('hidden'); $('loginUser').focus(); }
+// 外网数据加载失败兜底：无 SEED_DATA 且本地无缓存时明确提示，避免静默空库导致"无法登录"
+if(!isLoggedIn()){
+  const isLocal=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||location.protocol==='file:';
+  const noSeed=typeof SEED_DATA==='undefined'||!SEED_DATA||!Array.isArray(SEED_DATA.bank);
+  if(!isLocal&&noSeed&&!localStorage.getItem(KEY)){
+    document.querySelector('.login-card p').innerHTML='<span style="color:#e0674f">数据加载失败，请刷新页面重试。</span>';
+  }
+  $('loginMask').classList.remove('hidden'); $('loginUser').focus();
+}
 else if(!restoreView()){
   if(isAdmin()){ renderDashboard(); show('dashboard'); }
   else {
