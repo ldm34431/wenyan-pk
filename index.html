@@ -1231,6 +1231,8 @@
         <div class="plan-list" id="planList"></div>
         <div class="plan-status" id="planStatus"></div>
         <div class="form-actions">
+          <button class="btn" id="confirmAll">一键确认</button>
+          <button class="btn" id="clearConfirm">一键清除</button>
           <button class="btn primary" id="savePlan">保存设置方案</button>
           <span class="cfg-edit-tip" id="planEditTip">逐项确认后保存，保存后锁定保护</span>
         </div>
@@ -2309,6 +2311,8 @@ function renderPlan(){
     !all?'请逐项确认以上设置符合你的比赛要求。':'设置已完善，请保存方案。';
   $('savePlan').textContent=locked?'编 辑 方 案':'保存设置方案';
   $('savePlan').disabled=!locked&&!all;
+  $('confirmAll').disabled=locked;
+  $('clearConfirm').disabled=locked;
   const tip=$('planEditTip');
   tip.textContent=locked?'已锁定保护，点击「编辑方案」可修改':'逐项确认后保存，保存后锁定保护';
   tip.classList.toggle('editing',locked);
@@ -2318,6 +2322,13 @@ function renderPlan(){
     state.confirmed[b.dataset.confirm]=true; state.planSaved=false; renderPlan();
   }));
 }
+$('confirmAll').addEventListener('click',()=>{
+  CONFIRM_KEYS.forEach(k=>{ if(!planItemErr(k)) state.confirmed[k]=true; });
+  state.planSaved=false; renderPlan(); toast('已确认所有可确认项');
+});
+$('clearConfirm').addEventListener('click',()=>{
+  invalidate(CONFIRM_KEYS); renderPlan(); toast('已清除所有确认');
+});
 $('setupTabs').addEventListener('click',e=>{
   const b=e.target.closest('.setup-tab'); if(!b||!b.dataset.pane)return;
   if(b.dataset.pane!=='match'){
