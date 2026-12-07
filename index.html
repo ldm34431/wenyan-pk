@@ -1994,12 +1994,24 @@ function normalize(d){
   }
   return d;
 }
+const SNAP_KEY=KEY+'_snapshot';
 function loadData(){
   try{
+    const hasSeed=typeof SEED_DATA!=='undefined'&&SEED_DATA&&Array.isArray(SEED_DATA.bank);
+    const isLocal=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||location.protocol==='file:';
+    // 外网回访：快照时间戳比本地已加载的更新时，用 SEED_DATA 覆盖本地缓存
+    if(hasSeed&&!isLocal&&SEED_DATA.__snapshotAt){
+      const loaded=Number(localStorage.getItem(SNAP_KEY)||0);
+      if(SEED_DATA.__snapshotAt>loaded){
+        localStorage.setItem(KEY,JSON.stringify(SEED_DATA));
+        localStorage.setItem(SNAP_KEY,String(SEED_DATA.__snapshotAt));
+        return normalize(JSON.parse(JSON.stringify(SEED_DATA)));
+      }
+    }
     const raw=localStorage.getItem(KEY);
     if(!raw){
       // 外网数据快照：首次访问时从 data.js 提供的 SEED_DATA 初始化
-      if(typeof SEED_DATA!=='undefined'&&SEED_DATA&&Array.isArray(SEED_DATA.bank)){
+      if(hasSeed){
         try{ localStorage.setItem(KEY,JSON.stringify(SEED_DATA)); }catch(e){}
         return normalize(JSON.parse(JSON.stringify(SEED_DATA)));
       }
