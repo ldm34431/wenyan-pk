@@ -2178,23 +2178,17 @@ function normalize(d){
 function loadData(){
   try{
     const hasSeed=typeof SEED_DATA!=='undefined'&&SEED_DATA&&Array.isArray(SEED_DATA.bank);
-    const isLocal=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||location.protocol==='file:';
-    // 外网一律以 data.js 快照为准，强制覆盖本地缓存，杜绝残留旧数据
-    if(hasSeed&&!isLocal){
+    const raw=localStorage.getItem(KEY);
+    // 已有本地缓存则沿用（保留本机/外网产生的战绩等数据）；无缓存时才用 data.js 快照初始化
+    if(raw){
+      const d=JSON.parse(raw);
+      if(Array.isArray(d.bank)&&Array.isArray(d.history)) return normalize(d);
+    }
+    if(hasSeed){
       try{ localStorage.setItem(KEY,JSON.stringify(SEED_DATA)); }catch(e){}
       return normalize(JSON.parse(JSON.stringify(SEED_DATA)));
     }
-    const raw=localStorage.getItem(KEY);
-    if(!raw){
-      if(hasSeed){
-        try{ localStorage.setItem(KEY,JSON.stringify(SEED_DATA)); }catch(e){}
-        return normalize(JSON.parse(JSON.stringify(SEED_DATA)));
-      }
-      return blankData();
-    }
-    const d=JSON.parse(raw);
-    if(!Array.isArray(d.bank)||!Array.isArray(d.history)) return blankData();
-    return normalize(d);
+    return blankData();
   }catch(e){ return blankData(); }
 }
 let data=loadData();
