@@ -87,6 +87,39 @@
   .ghost { border:1px solid var(--line); background:rgba(255,255,255,.05); color:var(--muted); border-radius:8px; padding:6px 10px; font-size:12px; }
   .ghost:hover { color:var(--txt); border-color:var(--blue); }
 
+  /* 英雄PK场景：后羿 vs 安琪拉 */
+  .duel-arena { position:relative;display:grid;grid-template-columns:1fr 130px 1fr;align-items:end;gap:6px;
+    height:150px;margin-top:12px;padding:0 10px;border-radius:12px;overflow:hidden;
+    background:radial-gradient(ellipse at 18% 100%,rgba(76,141,255,.16),transparent 46%),radial-gradient(ellipse at 82% 100%,rgba(242,69,61,.16),transparent 46%),var(--panel);
+    border:1px solid var(--line); }
+  .duel-floor { position:absolute;left:0;right:0;bottom:0;height:34px;
+    background:linear-gradient(180deg,transparent,rgba(127,127,127,.14));border-top:1px solid var(--line); }
+  .duel-floor::after { content:"";position:absolute;left:12%;right:12%;top:50%;height:1px;
+    background:repeating-linear-gradient(90deg,var(--muted) 0 14px,transparent 14px 28px);opacity:.3; }
+  .duel-hero { position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%; }
+  .duel-hero svg { width:118px;height:128px;overflow:visible; }
+  .blue-side svg { animation:duelLunge 2.6s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.2)); }
+  .red-side svg { animation:duelLunge 2.6s ease-in-out .5s infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.2)); }
+  .duel-name { position:absolute;top:6px;font-size:11px;font-weight:700;letter-spacing:1px;padding:2px 10px;border-radius:12px;white-space:nowrap;
+    background:var(--card);border:1px solid var(--line);color:var(--muted); }
+  .blue-side .duel-name { color:var(--blue-lt);border-color:rgba(76,141,255,.4); }
+  .red-side .duel-name { color:var(--red-lt);border-color:rgba(242,69,61,.4); }
+  .duel-center { position:relative;z-index:3;display:grid;place-items:center;height:100%; }
+  .duel-vs { font-size:26px;font-weight:900;font-style:italic;letter-spacing:1px;
+    background:linear-gradient(135deg,#ffe07a,#e8961e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 10px rgba(255,215,94,.5));animation:vsPulse 1.8s ease-in-out infinite; }
+  .duel-clash { position:absolute;left:50%;top:44%;width:70px;height:70px;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,215,94,.55),rgba(255,140,60,.2) 45%,transparent 70%);animation:clashPulse 2s ease-in-out infinite; }
+  .duel-spark { position:absolute;width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold);opacity:.8; }
+  .duel-spark.s1 { left:16%;top:40%;animation:sparkFly 1.8s ease-out infinite; }
+  .duel-spark.s2 { right:18%;top:58%;animation:sparkFly 1.8s ease-out .6s infinite; }
+  .duel-spark.s3 { left:50%;top:22%;animation:sparkFly 1.8s ease-out 1.1s infinite; }
+  @keyframes duelLunge { 0%,100%{transform:translateX(0) translateY(0)} 50%{transform:translateX(6px) translateY(-4px)} }
+  .red-side svg { animation-name:duelLungeRed; }
+  @keyframes duelLungeRed { 0%,100%{transform:translateX(0) translateY(0)} 50%{transform:translateX(-6px) translateY(-4px)} }
+  @keyframes vsPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+  @keyframes clashPulse { 0%,100%{transform:translate(-50%,-50%) scale(.85);opacity:.6} 50%{transform:translate(-50%,-50%) scale(1.15);opacity:1} }
+  @keyframes sparkFly { 0%{transform:translate(0,0) scale(.5);opacity:0} 40%{opacity:1} 100%{transform:translate(30px,-26px) scale(1.3);opacity:0} }
   .scorebar { display:grid; grid-template-columns:1fr 52px 1fr; gap:8px; align-items:center; }
   .team-score { display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;background:var(--card);border:1px solid;min-width:0; }
   .team-score.blue { border-color:var(--blue); }
@@ -1394,6 +1427,83 @@
       <div class="top-actions">
         <button class="ghost" id="soundBtn">🔊 音效</button>
         <button class="ghost" id="fullBtn">⛶ 全屏</button>
+      </div>
+    </div>
+    <div class="duel-arena">
+      <div class="duel-floor"></div>
+      <div class="duel-hero blue-side">
+        <div class="duel-name">后羿 · 射手</div>
+        <svg viewBox="0 0 130 140" aria-hidden="true">
+          <defs>
+            <linearGradient id="houyiBow" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe89a"/><stop offset="50%" stop-color="#ffc23c"/><stop offset="100%" stop-color="#c97a12"/></linearGradient>
+            <linearGradient id="houyiArmor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7fb8ff"/><stop offset="100%" stop-color="#2f6ce0"/></linearGradient>
+          </defs>
+          <ellipse cx="65" cy="132" rx="34" ry="5" fill="rgba(0,0,0,.22)"/>
+          <!-- 弓（外侧） -->
+          <path class="duel-bow" d="M110 24 Q138 70 110 116" fill="none" stroke="url(#houyiBow)" stroke-width="6" stroke-linecap="round"/>
+          <path d="M110 24 L110 116" fill="none" stroke="#fff3c4" stroke-width="1.6" opacity=".85"/>
+          <!-- 射箭手臂 -->
+          <path d="M92 66 Q108 66 112 68" fill="none" stroke="#f4c9a0" stroke-width="10" stroke-linecap="round"/>
+          <path d="M40 68 Q26 64 20 62" fill="none" stroke="#f4c9a0" stroke-width="10" stroke-linecap="round"/>
+          <!-- 身体 -->
+          <path d="M44 74 Q65 66 86 74 L90 120 Q65 128 40 120 Z" fill="url(#houyiArmor)" stroke="#1d4ea8" stroke-width="2"/>
+          <path d="M65 72 L56 92 L65 100 L74 92 Z" fill="#ffe9a8"/>
+          <!-- 脖子/头 -->
+          <rect x="59" y="60" width="12" height="14" rx="4" fill="#f4c9a0"/>
+          <circle cx="65" cy="45" r="22" fill="#fbd7b0" stroke="#e8b98e" stroke-width="1.5"/>
+          <!-- 头发+金色发冠 -->
+          <path d="M43 44 Q44 20 65 20 Q86 20 87 44 Q76 32 65 32 Q54 32 43 44 Z" fill="#c8912f"/>
+          <path d="M50 26 L65 16 L80 26 L65 32 Z" fill="#ffd451" stroke="#c8912f" stroke-width="1.2"/>
+          <circle cx="65" cy="24" r="3" fill="#fff2b8"/>
+          <!-- 眼睛 -->
+          <path d="M55 46 q4 -5 8 0" fill="none" stroke="#5a3a1a" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M67 46 q4 -5 8 0" fill="none" stroke="#5a3a1a" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M60 56 q5 5 10 0" fill="none" stroke="#b3553a" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- 箭 -->
+          <path class="duel-arrow" d="M22 62 L110 68" fill="none" stroke="#fff3c4" stroke-width="2.5"/>
+          <path d="M22 62 l7 -4 M22 62 l7 4" fill="none" stroke="#ffd451" stroke-width="2.2"/>
+        </svg>
+      </div>
+      <div class="duel-center">
+        <div class="duel-clash"></div>
+        <div class="duel-vs">VS</div>
+        <div class="duel-spark s1"></div><div class="duel-spark s2"></div><div class="duel-spark s3"></div>
+      </div>
+      <div class="duel-hero red-side">
+        <div class="duel-name">安琪拉 · 法师</div>
+        <svg viewBox="0 0 130 140" aria-hidden="true">
+          <defs>
+            <radialGradient id="anqFire" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff3b0"/><stop offset="45%" stop-color="#ff9a3c"/><stop offset="100%" stop-color="#e13b2a"/></radialGradient>
+            <linearGradient id="anqRobe" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8fa0"/><stop offset="100%" stop-color="#c23a7a"/></linearGradient>
+          </defs>
+          <ellipse cx="65" cy="132" rx="34" ry="5" fill="rgba(0,0,0,.22)"/>
+          <!-- 火焰魔法球（外侧） -->
+          <g class="duel-magic">
+            <circle cx="112" cy="46" r="18" fill="url(#anqFire)" opacity=".92"/>
+            <path d="M112 24 q6 10 0 16 q-6 -6 0 -16 M132 46 q-10 6 -16 0 q6 -6 16 0 M112 68 q-6 -10 0 -16 q6 6 0 16 M92 46 q10 -6 16 0 q-6 6 -16 0" fill="#ffd06a" opacity=".85"/>
+          </g>
+          <!-- 施法手臂 -->
+          <path d="M86 66 Q102 60 106 52" fill="none" stroke="#f2c39c" stroke-width="10" stroke-linecap="round"/>
+          <path d="M44 68 Q30 62 26 56" fill="none" stroke="#f2c39c" stroke-width="10" stroke-linecap="round"/>
+          <!-- 魔法书 -->
+          <path d="M14 48 L34 44 L34 70 L14 74 Z" fill="#7b3fa8" stroke="#ffd451" stroke-width="2"/>
+          <path d="M18 52 L30 49 M18 58 L30 55" stroke="#ffe9a8" stroke-width="1.4"/>
+          <!-- 身体（法师袍） -->
+          <path d="M42 74 Q65 66 88 74 L96 122 Q65 130 34 122 Z" fill="url(#anqRobe)" stroke="#9c2a5e" stroke-width="2"/>
+          <path d="M65 72 L58 92 L65 100 L72 92 Z" fill="#ffe9a8"/>
+          <!-- 脖子/头 -->
+          <rect x="59" y="60" width="12" height="14" rx="4" fill="#f2c39c"/>
+          <circle cx="65" cy="44" r="22" fill="#f7cba8" stroke="#d9a67f" stroke-width="1.5"/>
+          <!-- 橙红双马尾 -->
+          <path d="M43 42 Q42 18 65 18 Q88 18 87 42 Q76 30 65 30 Q54 30 43 42 Z" fill="#e2562e"/>
+          <path d="M44 34 Q30 38 32 62 Q40 56 42 44 Z" fill="#e2562e"/>
+          <path d="M86 34 Q100 38 98 62 Q90 56 88 44 Z" fill="#e2562e"/>
+          <!-- 大眼睛 -->
+          <ellipse cx="56" cy="45" rx="5" ry="6" fill="#fff"/><circle cx="56" cy="46" r="3.2" fill="#7a3fa8"/>
+          <ellipse cx="74" cy="45" rx="5" ry="6" fill="#fff"/><circle cx="74" cy="46" r="3.2" fill="#7a3fa8"/>
+          <path d="M60 56 q5 6 10 0" fill="none" stroke="#c0392b" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="49" cy="53" r="4" fill="#ff8a7a" opacity=".55"/><circle cx="81" cy="53" r="4" fill="#ff8a7a" opacity=".55"/>
+        </svg>
       </div>
     </div>
     <div class="scorebar">
