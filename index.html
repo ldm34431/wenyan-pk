@@ -355,7 +355,33 @@
     border-radius:50%;animation:raysSpin 26s linear infinite;mask-image:radial-gradient(circle,transparent 22%,#000 42%,transparent 72%);-webkit-mask-image:radial-gradient(circle,transparent 22%,#000 42%,transparent 72%); }
   .celebrate.blue .celebrate-rays { background:repeating-conic-gradient(from 0deg,rgba(120,165,255,.2) 0deg 8deg,transparent 8deg 20deg); }
   .celebrate.red .celebrate-rays { background:repeating-conic-gradient(from 0deg,rgba(255,120,100,.2) 0deg 8deg,transparent 8deg 20deg); }
-  #result.win-celebrate > .scorebar { display:none; }
+  #result.win-celebrate > .scorebar,#result.draw-mode > .scorebar { display:none; }
+  /* 平局：双队举杯握手言和 */
+  .draw-celebrate { position:relative;height:360px;margin:4px 0 18px;overflow:hidden;border-radius:16px;
+    border:1px solid rgba(140,170,240,.28);
+    background:radial-gradient(ellipse at 50% 70%,rgba(255,214,102,.16),transparent 60%),radial-gradient(ellipse at 50% 0%,rgba(120,160,255,.14),transparent 55%),var(--panel);
+    box-shadow:0 10px 34px rgba(0,0,0,.14),inset 0 0 60px rgba(120,160,255,.06); }
+  .draw-celebrate::before { content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(140,170,240,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(140,170,240,.08) 1px,transparent 1px);
+    background-size:34px 34px;mask-image:linear-gradient(180deg,#000,transparent 85%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%); }
+  .draw-rays { position:absolute;left:50%;top:50%;width:520px;height:520px;transform:translate(-50%,-50%);
+    background:repeating-conic-gradient(from 0deg,rgba(255,215,94,.14) 0deg 8deg,transparent 8deg 20deg);
+    border-radius:50%;animation:raysSpin 28s linear infinite;mask-image:radial-gradient(circle,transparent 22%,#000 42%,transparent 72%);-webkit-mask-image:radial-gradient(circle,transparent 22%,#000 42%,transparent 72%); }
+  .draw-scene { position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(94%,600px);height:auto;z-index:2;
+    filter:drop-shadow(0 10px 16px rgba(0,0,0,.2)); }
+  .draw-hero { transform-origin:50% 92%; }
+  .draw-hero-blue { animation:drawBob 2.6s ease-in-out infinite; }
+  .draw-hero-red { animation:drawBob 2.6s ease-in-out .3s infinite; }
+  .draw-cup-left,.draw-cup-right { transform-box:fill-box;transform-origin:center bottom;animation:cupWave 1.8s ease-in-out infinite; }
+  .draw-cup-right { animation-delay:.4s; }
+  .handshake { animation:shakeHands 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center; }
+  .draw-label { position:absolute;left:50%;bottom:12px;transform:translateX(-50%);text-align:center;z-index:3;line-height:1.3; }
+  .draw-label span { display:block;font-size:13px;letter-spacing:5px;color:var(--muted);margin-bottom:5px; }
+  .draw-label b { display:inline-block;padding:5px 26px;border-radius:22px;font-size:15px;font-weight:800;letter-spacing:7px;color:#fff;
+    background:linear-gradient(135deg,#a99cff,#5b6ee0 55%,#4458c8);border:1px solid rgba(255,255,255,.45);
+    box-shadow:0 4px 18px rgba(91,110,224,.45),inset 0 1px 2px rgba(255,255,255,.55); }
+  @keyframes drawBob { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-7px) rotate(1deg)} }
+  @keyframes shakeHands { 0%,100%{transform:rotate(-4deg) translateY(0)} 50%{transform:rotate(4deg) translateY(-2px)} }
   .hero-scorebar { position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:4;display:grid;grid-template-columns:minmax(120px,190px) 40px minmax(120px,190px);gap:10px;align-items:center;width:min(92%,440px); }
   .hero-score { display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.16);border:2px solid;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.12); }
   .celebrate:not(.blue):not(.red) .hero-score { border-color:var(--line); }
@@ -1515,6 +1541,76 @@
         </div>
         <div class="champion-label"><span id="championName">蓝队</span><b>冠 军</b></div>
       </div>
+    </div>
+    <!-- 平局：双队举杯握手言和 -->
+    <div class="draw-celebrate hidden" id="drawCelebrate">
+      <div class="draw-rays"></div>
+      <svg class="draw-scene" viewBox="0 0 480 290" aria-hidden="true">
+        <defs>
+          <linearGradient id="drawCupGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="50%" stop-color="#ffd451"/><stop offset="100%" stop-color="#d98c13"/></linearGradient>
+          <linearGradient id="drawBlueSuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6aa6ff"/><stop offset="100%" stop-color="#2f6ce0"/></linearGradient>
+          <linearGradient id="drawRedSuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff7a6b"/><stop offset="100%" stop-color="#d93a30"/></linearGradient>
+        </defs>
+        <!-- 蓝队人物（左，学霸形象） -->
+        <g class="draw-hero draw-hero-blue">
+          <path d="M98 150 Q62 128 52 96" fill="none" stroke="#f6c9a0" stroke-width="13" stroke-linecap="round"/>
+          <g class="draw-cup-left">
+            <path d="M22 28 H66 V52 C66 68 55 78 44 78 C33 78 22 68 22 52 Z" fill="url(#drawCupGold)" stroke="#b8790e" stroke-width="2"/>
+            <path d="M22 35 C9 35 8 50 19 53" fill="none" stroke="#e8b83c" stroke-width="5" stroke-linecap="round"/>
+            <path d="M66 35 C79 35 80 50 69 53" fill="none" stroke="#e8b83c" stroke-width="5" stroke-linecap="round"/>
+            <rect x="40" y="78" width="8" height="10" fill="#d98c13"/>
+            <rect x="32" y="88" width="24" height="6" rx="2" fill="#ffd451"/>
+          </g>
+          <path d="M84 142 Q130 126 176 142 L182 222 Q130 236 78 222 Z" fill="url(#drawBlueSuit)" stroke="#2457c0" stroke-width="2"/>
+          <path d="M130 134 L118 162 L130 172 L142 162 Z" fill="#fff"/>
+          <rect x="120" y="116" width="20" height="20" rx="6" fill="#f6c9a0"/>
+          <circle cx="130" cy="90" r="32" fill="#fbd7b0" stroke="#e8b98e" stroke-width="1.5"/>
+          <path d="M98 88 Q100 60 130 60 Q160 60 162 88 Q148 74 130 74 Q112 74 98 88 Z" fill="#3a2e28"/>
+          <path d="M92 58 L130 44 L168 58 L130 72 Z" fill="#22406e"/>
+          <path d="M92 58 Q130 66 168 58 L164 63 Q130 71 96 63 Z" fill="#16305a"/>
+          <path d="M130 68 L130 54" stroke="#ffd451" stroke-width="2"/>
+          <circle cx="130" cy="54" r="3" fill="#ffd451"/>
+          <path d="M114 90 q6 -8 12 0" fill="none" stroke="#3a2e28" stroke-width="3" stroke-linecap="round"/>
+          <path d="M134 90 q6 -8 12 0" fill="none" stroke="#3a2e28" stroke-width="3" stroke-linecap="round"/>
+          <path d="M120 102 q10 12 20 0" fill="none" stroke="#c0503a" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="108" cy="100" r="5" fill="#ff9e9e" opacity=".5"/>
+          <circle cx="152" cy="100" r="5" fill="#ff9e9e" opacity=".5"/>
+          <path d="M166 152 Q196 152 218 158" fill="none" stroke="#f6c9a0" stroke-width="13" stroke-linecap="round"/>
+        </g>
+        <!-- 红队人物（右，运动健将形象） -->
+        <g class="draw-hero draw-hero-red">
+          <path d="M382 150 Q418 128 428 96" fill="none" stroke="#e8b48c" stroke-width="13" stroke-linecap="round"/>
+          <g class="draw-cup-right">
+            <path d="M414 28 H458 V52 C458 68 447 78 436 78 C425 78 414 68 414 52 Z" fill="url(#drawCupGold)" stroke="#b8790e" stroke-width="2"/>
+            <path d="M414 35 C401 35 400 50 411 53" fill="none" stroke="#e8b83c" stroke-width="5" stroke-linecap="round"/>
+            <path d="M458 35 C471 35 472 50 461 53" fill="none" stroke="#e8b83c" stroke-width="5" stroke-linecap="round"/>
+            <rect x="432" y="78" width="8" height="10" fill="#d98c13"/>
+            <rect x="424" y="88" width="24" height="6" rx="2" fill="#ffd451"/>
+          </g>
+          <path d="M304 142 Q350 126 396 142 L402 222 Q350 236 298 222 Z" fill="url(#drawRedSuit)" stroke="#b82820" stroke-width="2"/>
+          <path d="M350 134 L338 162 L350 172 L362 162 Z" fill="#fff"/>
+          <text x="350" y="208" font-size="20" font-weight="900" fill="#fff" text-anchor="middle">1</text>
+          <rect x="340" y="116" width="20" height="20" rx="6" fill="#e8b48c"/>
+          <circle cx="350" cy="90" r="32" fill="#f2c39c" stroke="#d9a67f" stroke-width="1.5"/>
+          <path d="M318 88 Q316 60 350 60 Q384 60 382 88 Q374 74 350 76 Q330 74 318 88 Z" fill="#2b2320"/>
+          <path d="M319 78 Q350 66 381 78 L381 86 Q350 74 319 86 Z" fill="#d93a30"/>
+          <path d="M381 80 l16 -6 l-2 8 l-14 2 Z" fill="#b82820"/>
+          <path d="M334 90 q6 -6 12 0" fill="none" stroke="#2b2320" stroke-width="3" stroke-linecap="round"/>
+          <path d="M354 90 q6 -6 12 0" fill="none" stroke="#2b2320" stroke-width="3" stroke-linecap="round"/>
+          <path d="M338 101 q12 16 24 0 Z" fill="#c0392b"/>
+          <path d="M340 102 q10 4 20 0" fill="#fff"/>
+          <circle cx="328" cy="100" r="5" fill="#ff8a7a" opacity=".55"/>
+          <circle cx="372" cy="100" r="5" fill="#ff8a7a" opacity=".55"/>
+          <path d="M314 152 Q284 152 262 158" fill="none" stroke="#e8b48c" stroke-width="13" stroke-linecap="round"/>
+        </g>
+        <!-- 握手（中间交握） -->
+        <g class="handshake">
+          <ellipse cx="231" cy="158" rx="14" ry="9" fill="#f6c9a0" stroke="#d9a878" stroke-width="1.5" transform="rotate(-15 231 158)"/>
+          <ellipse cx="249" cy="158" rx="14" ry="9" fill="#e8b48c" stroke="#c99a70" stroke-width="1.5" transform="rotate(15 249 158)"/>
+          <path d="M229 152 l14 12 M229 164 l14 -12" stroke="#c99a70" stroke-width="1.5" opacity=".45"/>
+        </g>
+      </svg>
+      <div class="draw-label"><span>势 均 力 敌</span><b>握 手 言 和</b></div>
     </div>
     <div class="scorebar">
       <div class="team-score blue"><span class="tname" id="rbName">蓝队</span><span class="tscore" id="rBlue">0</span><div class="bar"><i id="rBlueBar"></i></div></div>
@@ -3096,13 +3192,15 @@ function finish(){
   let willCelebrate=false;
   if(b===r){
     $('resultTitle').textContent='平 局'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题，双方各得 ${b} 分`;
-    $('celebrate').classList.add('hidden'); $('result').classList.remove('win-celebrate'); stopFireworks();
+    $('celebrate').classList.add('hidden'); $('drawCelebrate').classList.remove('hidden');
+    $('result').classList.remove('win-celebrate'); $('result').classList.add('draw-mode'); stopFireworks();
   }else{
     const winner=b>r?bn:rn;
     $('resultTitle').textContent=winner+' 获 胜'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题 · ${bn} ${b} 分 · ${rn} ${r} 分`;
     $('championName').textContent=winner;
     $('celebrate').className='celebrate '+(b>r?'blue':'red');
-    $('result').classList.add('win-celebrate');
+    $('drawCelebrate').classList.add('hidden');
+    $('result').classList.add('win-celebrate'); $('result').classList.remove('draw-mode');
     willCelebrate=true;
   }
   refreshSetup();
