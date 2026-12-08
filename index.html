@@ -316,6 +316,19 @@
     border-radius:50%;animation:raysSpin 26s linear infinite;mask-image:radial-gradient(circle,transparent 22%,#000 42%,transparent 72%);-webkit-mask-image:radial-gradient(circle,transparent 22%,#000 42%,transparent 72%); }
   .celebrate.blue .celebrate-rays { background:repeating-conic-gradient(from 0deg,rgba(120,165,255,.2) 0deg 8deg,transparent 8deg 20deg); }
   .celebrate.red .celebrate-rays { background:repeating-conic-gradient(from 0deg,rgba(255,120,100,.2) 0deg 8deg,transparent 8deg 20deg); }
+  #result.win-celebrate > .scorebar { display:none; }
+  .hero-scorebar { position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:4;display:grid;grid-template-columns:minmax(120px,190px) 40px minmax(120px,190px);gap:10px;align-items:center;width:min(92%,440px); }
+  .hero-score { display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.14);border:2px solid;backdrop-filter:blur(6px); }
+  .celebrate:not(.blue):not(.red) .hero-score { border-color:var(--line); }
+  .hero-score.blue { border-color:var(--blue); }
+  .hero-score.red { border-color:var(--red); }
+  .hs-name { font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap; }
+  .hs-num { font-size:19px;font-weight:800;color:var(--txt);min-width:24px;text-align:center; }
+  .hs-bar { flex:1;height:7px;border-radius:6px;background:rgba(127,127,127,.3);overflow:hidden;min-width:24px; }
+  .hs-bar i { display:block;height:100%;width:0;border-radius:6px;transition:width .5s; }
+  .hero-score.blue .hs-bar i { background:var(--blue); }
+  .hero-score.red .hs-bar i { background:var(--red); }
+  .hs-vs { text-align:center;font-size:12px;font-weight:800;font-style:italic;color:var(--gold); }
   .champion-hero { position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:2; }
   .hero-character { position:relative;display:none;width:210px;height:252px;animation:heroRise .8s cubic-bezier(.2,1.4,.4,1) both; }
   .celebrate.blue .blue-hero { display:block; }
@@ -1361,6 +1374,11 @@
     <div class="celebrate hidden" id="celebrate">
       <canvas id="fireworks"></canvas>
       <div class="celebrate-rays"></div>
+      <div class="hero-scorebar">
+        <div class="hero-score blue"><span class="hs-name" id="hbName">蓝队</span><span class="hs-num" id="hbScore">0</span><div class="hs-bar"><i id="hbBar"></i></div></div>
+        <div class="hs-vs">VS</div>
+        <div class="hero-score red"><div class="hs-bar"><i id="hrBar"></i></div><span class="hs-num" id="hrScore">0</span><span class="hs-name" id="hrName">红队</span></div>
+      </div>
       <div class="champion-hero">
         <!-- 蓝队卡通：学霸形象，戴学位帽、举奖杯 -->
         <div class="hero-character blue-hero">
@@ -3026,17 +3044,24 @@ function finish(){
   }
   saveData();
   $('rBlue').textContent=b; $('rRed').textContent=r;
-  $('rBlueBar').style.width=`${b/Math.max(state.queue.length*10,10)*100}%`;
-  $('rRedBar').style.width=`${r/Math.max(state.queue.length*10,10)*100}%`;
+  const maxScore=Math.max(state.queue.length*10,10);
+  $('rBlueBar').style.width=`${b/maxScore*100}%`;
+  $('rRedBar').style.width=`${r/maxScore*100}%`;
+  // 庆祝区卡通人物上方的血槽同步
+  $('hbName').textContent=bn; $('hrName').textContent=rn;
+  $('hbScore').textContent=b; $('hrScore').textContent=r;
+  $('hbBar').style.width=`${b/maxScore*100}%`;
+  $('hrBar').style.width=`${r/maxScore*100}%`;
   let willCelebrate=false;
   if(b===r){
     $('resultTitle').textContent='平 局'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题，双方各得 ${b} 分`;
-    $('celebrate').classList.add('hidden'); stopFireworks();
+    $('celebrate').classList.add('hidden'); $('result').classList.remove('win-celebrate'); stopFireworks();
   }else{
     const winner=b>r?bn:rn;
     $('resultTitle').textContent=winner+' 获 胜'; $('resultSub').textContent=`已完成 ${done} / ${state.queue.length} 题 · ${bn} ${b} 分 · ${rn} ${r} 分`;
     $('championName').textContent=winner;
     $('celebrate').className='celebrate '+(b>r?'blue':'red');
+    $('result').classList.add('win-celebrate');
     willCelebrate=true;
   }
   refreshSetup();
