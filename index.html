@@ -488,6 +488,10 @@
   .member-table .subject-tag.cn { background:rgba(94,224,176,.14);color:var(--brand); }
   .member-table .subject-tag.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
   .member-table .subject-tag.ot { background:rgba(154,122,44,.16);color:var(--gold); }
+  .subject-checks { display:flex;flex-wrap:wrap;gap:6px;padding:5px 0; }
+  .subject-checks label { display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:13px;cursor:pointer;user-select:none;transition:.15s; }
+  .subject-checks label:has(input:checked) { border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:700; }
+  .subject-checks input { accent-color:var(--brand);margin:0; }
   .wrong-answer { color:var(--green);font-weight:600;font-size:12px; }
   .wrong-filters { flex-wrap:wrap;justify-content:flex-end; }
   .wrong-date-range { display:inline-flex;align-items:center;gap:5px; }
@@ -1703,7 +1707,7 @@
     <p class="modal-desc">账号由超级管理员统一添加，信息将保存在本机浏览器中。</p>
     <div class="grid4">
       <div class="field"><label>姓名</label><input id="mName" placeholder="必填" required></div>
-      <div class="field"><label>学科</label><select id="mSubject"></select></div>
+      <div class="field" id="mSubjectField"><label>开通学科（可多选）</label><div class="subject-checks" id="mSubject"></div></div>
       <div class="field"><label>学校</label><input id="mSchool" placeholder="选填"></div>
       <div class="field"><label>手机号</label><input id="mPhone" placeholder="选填"></div>
       <div class="field"><label>账号</label><input id="mAccount" placeholder="必填" required></div>
@@ -2176,11 +2180,16 @@ function currentTeacher(){
   let acc=null; try{ acc=sessionStorage.getItem(TEACHER_KEY); }catch(e){}
   return acc?data.members.find(m=>m.account===acc||(m.phone&&m.phone===acc))||null:null;
 }
-// 老师学科 → state.subject 值；无学科信息默认语文
+// 账号已开通学科：subjects(中文名数组) 优先，兼容旧 subject(单数学科名)
+function teacherSubjects(t){
+  if(!t)return [];
+  const names=Array.isArray(t.subjects)?t.subjects:(t.subject?[t.subject]:[]);
+  return names.map(n=>Object.values(SUBJECTS).find(s=>s.name===n)).filter(Boolean).map(s=>s.id);
+}
+// 老师首选学科 → state.subject 值；无学科信息返回 null（不默认语文）
 function teacherSubject(t){
-  if(!t)return null;
-  const s=Object.values(SUBJECTS).find(s=>s.name===(t.subject||'语文'));
-  return s?s.id:'chinese';
+  const ids=teacherSubjects(t);
+  return ids.length?ids[0]:null;
 }
 function updateSelfBadge(){
   const badge=$('selfMemberBadge'); if(!badge)return;
@@ -2205,11 +2214,11 @@ function updateNavByRole(){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
       if(s) show=show&&s.id===as;
     }
-    // 教师：学科隔离 + 隐藏注册管理与会员管理
-    const t=currentTeacher(), ts=teacherSubject(t);
-    if(ts){
+    // 教师：多学科隔离（显示其所有已开通学科的PK入口）+ 隐藏注册管理与会员管理
+    const t=currentTeacher(), tss=teacherSubjects(t);
+    if(tss.length){
       const s=Object.values(SUBJECTS).find(s=>s.nav===nav);
-      if(s) show=show&&s.id===ts;
+      if(s) show=show&&tss.includes(s.id);
       if(['members','sysMember','selfMember','dues','duesData','duesStats','duesAd','sysAccount'].includes(nav))show=false;
     }
     el.classList.toggle('hidden',!show);
@@ -2500,14 +2509,17 @@ function subjectOf(q){
 }
 function subjectLabel(subj){ return (SUBJECTS[subj]||SUBJECTS.chinese).name; }
 function subjectClass(subj){ return subj==='chinese'?'cn':(subj==='english'?'en':'ot'); }
-// 当前用户被限定的学科：学科管理员/教师返回学科id，超管与全学科管理员返回 null
+// 当前用户被限定的学科：学科管理员返回绑定学科；多学科教师返回当前激活学科(须在已开通内)；超管返回 null
 function scopeSubject(){
   const as=adminSubject(); if(as)return as;
-  const t=currentTeacher(); return t?teacherSubject(t):null;
+  const t=currentTeacher(); if(!t)return null;
+  const ids=teacherSubjects(t);
+  if(!ids.length)return null;
+  return ids.includes(state.subject)?state.subject:ids[0];
 }
 // 某学科下已实名（认定注册）的老师账号集合，用于战绩/错题/会费按账号过滤
 function subjectTeacherAccounts(subj){
-  return new Set((data.members||[]).filter(m=>m.verified!==false&&teacherSubject(m)===subj).map(m=>m.account));
+  return new Set((data.members||[]).filter(m=>m.verified!==false&&teacherSubjects(m).includes(subj)).map(m=>m.account));
 }
 function scopedBank(){
   const t=currentTeacher(), ss=scopeSubject();
@@ -3365,7 +3377,7 @@ function renderMembers(){
   const sf=$('memberSubjectFilter')?.value||'';
   const base=selfMode?all.filter(m=>m.verified===false):all.filter(m=>m.verified!==false);
   const ms=base.filter(m=>{
-    if(sf&&(m.subject||'语文')!==sf)return false;
+    if(sf&&!teacherSubjects(m).some(id=>SUBJECTS[id].name===sf))return false;
     if(!kw)return true;
     return [m.name,m.account,m.school,m.phone].some(v=>String(v||'').toLowerCase().includes(kw));
   });
@@ -3385,10 +3397,10 @@ function renderMembers(){
     const nameCell=selfMode?'<span class="cell-none">—</span>':esc(m.name||'');
     const phoneCell=esc(m.phone||'—');
     const actions=selfMode
-      ?`<div class="row-actions"><button class="btn sm verify" data-id="${esc(m.id)}">实名认证</button><button class="btn sm danger del" data-id="${esc(m.id)}">删除</button></div>`
+      ?`<div class="row-actions"><button class="btn sm edit" data-id="${esc(m.id)}">编辑</button><button class="btn sm verify" data-id="${esc(m.id)}">实名认证</button><button class="btn sm danger del" data-id="${esc(m.id)}">删除</button></div>`
       :`<div class="row-actions"><button class="btn sm edit" data-id="${esc(m.id)}">编辑</button><button class="btn sm ${dis?'toggle-enable':'toggle-disable'}" data-id="${esc(m.id)}">${dis?'启用':'禁用'}</button><button class="btn sm danger del" data-id="${esc(m.id)}">删除</button></div>`;
-    const subj=m.subject||'语文';
-    const subjCell=`<span class="subject-tag ${subj==='英语'?'en':'cn'}">${subj}</span>`;
+    const subjIds=teacherSubjects(m);
+    const subjCell=subjIds.length?subjIds.map(id=>`<span class="subject-tag ${id==='english'?'en':(id==='chinese'?'cn':'ot')}">${SUBJECTS[id].name}</span>`).join(' '):'<span class="cell-none">未分配</span>';
     return `<tr><td><span class="idx-num">${i+1}</span></td><td class="cell-name">${nameCell}</td><td>${subjCell}</td><td>${esc(m.school||'—')}</td><td>${phoneCell}</td><td>${esc(m.account||'—')}</td><td class="cell-pass">${passText}</td>
       <td>${vipText}</td><td>${leftText}</td>
       <td>${cnt?`<button class="btn sm viewBank" data-owner="${esc(m.account)}" title="查看该教师个人题库">${cnt} 题</button>`:'<span class="cell-none">未建立</span>'}</td>
@@ -3405,12 +3417,16 @@ function renderMembers(){
   $('mList').querySelectorAll('.edit').forEach(b=>b.addEventListener('click',()=>{
     const m=ms.find(x=>x.id===b.dataset.id); if(!m)return;
     editingMember=m.id;
-    $('mName').value=m.name||''; $('mSubject').value=m.subject||'语文'; $('mSchool').value=m.school||''; $('mPhone').value=m.phone||'';
+    const subjNames=teacherSubjects(m).map(id=>SUBJECTS[id].name);
+    $('mName').value=m.name||''; $('mSchool').value=m.school||''; $('mPhone').value=m.phone||'';
     $('mAccount').value=m.account||'';
     $('mPass').type='text'; $('mPass').value=m.passPlain?(m.pass||''):''; $('mPass').required=false;
     $('mVipDays').value='';
     $('mVipTotal').value=(m.vipTotal||0)+' 天';
     $('mVipTotalWrap').style.display='';
+    // 未实名（自主注册）账号不显示学科；已实名账号可编辑多学科
+    $('mSubjectField').style.display=m.verified===false?'none':'';
+    $('mSubject').querySelectorAll('input').forEach(c=>{ c.checked=subjNames.includes(c.value); });
     $('memberFormTitle').textContent='编辑账号'; $('mSubmit').textContent='保存修改';
     $('memberMask').classList.remove('hidden');
   }));
@@ -3439,6 +3455,9 @@ function resetMemberForm(){
   editingMember=null; $('memberForm').reset();
   $('mPass').type='password'; $('mPass').required=true;
   $('mVipTotalWrap').style.display='none';
+  // 自主注册模式不显示学科；认定注册模式显示但默认全不勾选
+  $('mSubjectField').style.display=memberMode==='self'?'none':'';
+  $('mSubject').querySelectorAll('input').forEach(c=>{ c.checked=false; });
   $('memberFormTitle').textContent='新增账号'; $('mSubmit').textContent='注册';
   $('memberMask').classList.add('hidden');
 }
@@ -3467,7 +3486,11 @@ $('memberForm').addEventListener('submit',e=>{
   if(!account){ alert('请填写账号');return; }
   if(!editingMember&&!pass){ alert('请填写密码');return; }
   const old=data.members.find(x=>x.id===editingMember)||{};
-  const item={id:editingMember||('m'+Date.now()),name,subject:$('mSubject').value,school:$('mSchool').value.trim(),phone:$('mPhone').value.trim(),
+  // 学科字段隐藏（自主注册账号）时保留原学科，不覆盖
+  const showSubject=$('mSubjectField').style.display!=='none';
+  const checkedSubjects=[...$('mSubject').querySelectorAll('input:checked')].map(c=>c.value);
+  const subjects=showSubject?checkedSubjects:(old.subjects||[]);
+  const item={id:editingMember||('m'+Date.now()),name,subjects,subject:subjects[0]||'',school:$('mSchool').value.trim(),phone:$('mPhone').value.trim(),
     account,pass:pass||old.pass||''};
   if(pass) item.passPlain=true; else if(old.passPlain) item.passPlain=true;
   if(old.disabled) item.disabled=true;
@@ -3779,9 +3802,9 @@ function renderSuperDashboard(){
   const counts=days.map(d=>hist.filter(h=>String(h.time||'').startsWith(d.key)).length);
   drawTrend('sTrendSvg',counts);
   $('sTrendLabels').innerHTML=days.map(d=>`<span>${d.label}</span>`).join('');
-  // 学科注册账号分布（账号 subject 为中文名，无则默认语文）
+  // 学科注册账号分布（一个账号可开通多科，每科均计入）
   const subjIds=Object.keys(SUBJECTS);
-  const accBySubj=subjIds.map(id=>({id,name:SUBJECTS[id].name,n:members.filter(m=>(Object.values(SUBJECTS).find(s=>s.name===(m.subject||'语文'))||SUBJECTS.chinese).id===id).length}));
+  const accBySubj=subjIds.map(id=>({id,name:SUBJECTS[id].name,n:members.filter(m=>teacherSubjects(m).includes(id)).length}));
   const accMax=Math.max(1,...accBySubj.map(x=>x.n));
   $('sAccDist').innerHTML=accBySubj.map(x=>`<div class="bar-row"><span>${x.name}</span><div class="track"><div class="fill" style="width:${x.n/accMax*100}%"></div></div><span class="num">${x.n}</span></div>`).join('');
   // 学科PK量分布（战绩 subject 为 id，无则默认 chinese）
@@ -3940,8 +3963,10 @@ $('sideNav').addEventListener('click',e=>{
   }
   else if(Object.values(SUBJECTS).some(s=>s.nav===k)){
     const target=Object.values(SUBJECTS).find(s=>s.nav===k);
-    const ts=teacherSubject(currentTeacher());
-    if(ts&&ts!==target.id){ toast('您的账号仅可使用'+(SUBJECTS[ts]||SUBJECTS.chinese).name+'PK');return; }
+    const tss=teacherSubjects(currentTeacher());
+    if(tss.length&&!tss.includes(target.id)){
+      toast('您的账号未开通'+target.name+'PK');return;
+    }
     switchSubject(target.id); refreshSetup(); show('setup');
   }
   else if(k==='bank'){
@@ -3967,9 +3992,11 @@ function setActiveNav(key,title){
   $('pageTitle').textContent=title||PAGE_TITLES[key]||'语文PK';
 }
 
-// 填充学科下拉（账号表单、账号筛选用中文名；错题筛选用 id）
+// 填充学科：账号表单用多选勾选、账号筛选用中文名；错题筛选用 id
 Object.values(SUBJECTS).forEach(s=>{
-  const o1=document.createElement('option'); o1.value=s.name; o1.textContent=s.name; $('mSubject').appendChild(o1);
+  const lab=document.createElement('label');
+  const cb=document.createElement('input'); cb.type='checkbox'; cb.value=s.name;
+  lab.appendChild(cb); lab.appendChild(document.createTextNode(s.name)); $('mSubject').appendChild(lab);
   const o2=document.createElement('option'); o2.value=s.name; o2.textContent=s.name; $('memberSubjectFilter').appendChild(o2);
   const o3=document.createElement('option'); o3.value=s.id; o3.textContent=s.name; $('wrongSubjectFilter').appendChild(o3);
   const o4=document.createElement('option'); o4.value=s.id; o4.textContent=s.name; $('filterSubject').appendChild(o4);
