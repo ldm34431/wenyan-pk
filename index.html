@@ -484,6 +484,10 @@
   .member-table .cell-pass { letter-spacing:2px;color:var(--muted);font-size:12px; }
   .member-table .cell-none { font-size:12px;color:var(--muted); }
   .member-table .pk-count { display:inline-block;padding:3px 10px;border-radius:12px;background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums; }
+  .member-table .subject-tags { display:inline-flex;flex-wrap:nowrap;gap:4px; }
+  .member-table .subject-tags.many { display:inline-block;white-space:nowrap; }
+  .member-table .subject-tags.many .subject-tag-row { display:block;white-space:nowrap;margin-bottom:4px; }
+  .member-table .subject-tags.many .subject-tag-row:last-child { margin-bottom:0; }
   .member-table .subject-tag { display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap; }
   .member-table .subject-tag.cn { background:rgba(94,224,176,.14);color:var(--brand); }
   .member-table .subject-tag.en { background:rgba(76,141,255,.14);color:var(--blue-lt); }
@@ -3389,7 +3393,10 @@ function renderMembers(){
       ?`<div class="row-actions"><button class="btn sm edit" data-id="${esc(m.id)}">编辑</button><button class="btn sm verify" data-id="${esc(m.id)}">实名认证</button><button class="btn sm danger del" data-id="${esc(m.id)}">删除</button></div>`
       :`<div class="row-actions"><button class="btn sm edit" data-id="${esc(m.id)}">编辑</button><button class="btn sm ${dis?'toggle-enable':'toggle-disable'}" data-id="${esc(m.id)}">${dis?'启用':'禁用'}</button><button class="btn sm danger del" data-id="${esc(m.id)}">删除</button></div>`;
     const subjIds=teacherSubjects(m);
-    const subjCell=subjIds.length?subjIds.map(id=>`<span class="subject-tag ${id==='english'?'en':(id==='chinese'?'cn':'ot')}">${SUBJECTS[id].name}</span>`).join(' '):'<span class="cell-none">未分配</span>';
+    const subjTags=subjIds.map(id=>`<span class="subject-tag ${id==='english'?'en':(id==='chinese'?'cn':'ot')}">${SUBJECTS[id].name}</span>`);
+    const subjCell=subjIds.length?(subjIds.length>2
+      ?`<span class="subject-tags many">${subjTags.reduce((rows,tag,i)=>{ if(i%2===0)rows.push('<span class="subject-tag-row">'); rows.push(tag); if(i%2===1||i===subjTags.length-1)rows.push('</span>'); return rows; },[]).join('')}</span>`
+      :`<span class="subject-tags">${subjTags.join('')}</span>`):'<span class="cell-none">未分配</span>';
     return `<tr><td><span class="idx-num">${i+1}</span></td><td class="cell-name">${nameCell}</td><td>${subjCell}</td><td>${esc(m.school||'—')}</td><td>${phoneCell}</td><td>${esc(m.account||'—')}</td><td class="cell-pass">${passText}</td>
       <td>${vipText}</td><td>${leftText}</td>
       <td>${cnt?`<button class="btn sm viewBank" data-owner="${esc(m.account)}" title="查看该教师个人题库">${cnt} 题</button>`:'<span class="cell-none">未建立</span>'}</td>
